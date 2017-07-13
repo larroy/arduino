@@ -9,6 +9,32 @@ enum WarningState {
   ON = HIGH
 };
 
+void siren_on() {
+    pinMode(SIREN_PIN, ON);
+    state[SIREN] = ON;
+}
+
+void siren_off() {
+    pinMode(SIREN_PIN, OFF);
+    state[SIREN] = OFF;
+}
+
+void wlight_on() {
+    pinMode(WLIGHT_PIN, ON);
+    state[WLIGHT] = ON;
+}
+
+void wlight_off() {
+    pinMode(WLIGHT_PIN, OFF);
+    state[WLIGHT] = OFF;
+}
+
+
+struct Command {
+  char const* const command;
+  void (*f)
+}
+
 static const char* CMD_TABLE[] = {
   "SIREN ON",
   "SIREN OFF",
@@ -45,25 +71,6 @@ WarningState state[] = {
 static const char* SW_VER = "Produce inspection siren. V.0.1";
 
 
-void siren_on() {
-    pinMode(SIREN_PIN, ON);
-    state[SIREN] = ON;
-}
-
-void siren_off() {
-    pinMode(SIREN_PIN, OFF);
-    state[SIREN] = OFF;
-}
-
-void wlight_on() {
-    pinMode(WLIGHT_PIN, ON);
-    state[WLIGHT] = ON;
-}
-
-void wlight_off() {
-    pinMode(WLIGHT_PIN, OFF);
-    state[WLIGHT] = OFF;
-}
 
 // the setup function runs once when you press reset or power the board
 void setup() {
