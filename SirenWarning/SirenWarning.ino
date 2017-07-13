@@ -2,7 +2,7 @@
 #define ARRAY_SIZE(X) (sizeof(X)/sizeof(X[0]))
 
 static const uint8_t SIREN_PIN = 13;
-static const uint8_t LIGHT_PIN = 13;
+static const uint8_t WLIGHT_PIN = 13;
 
 enum WarningState {
   OFF = LOW,
@@ -13,14 +13,18 @@ static const char* CMD_TABLE[] = {
   "SIREN ON",
   "SIREN OFF",
   "WLIGHT ON",
-  "WLIGHT OFF"
+  "WLIGHT OFF",
+  "SIREN STATE",
+  "WLIGHT STATE"
 };
 
 enum CommandIndex {
   SIREN_ON,
   SIREN_OFF,
   WLIGHT_ON,
-  WLIGHT_OFF
+  WLIGHT_OFF,
+  SIREN_STATE,
+  WLIGHT_STATE  
 };
 
 enum WarningIndex {
@@ -33,25 +37,32 @@ static uint8_t warning_state[2] = {
   WLIGHT_OFF
 };
 
-WarningState state = OFF;
+WarningState state[] = {
+  OFF,
+  OFF,
+};
 
 static const char* SW_VER = "Produce inspection siren. V.0.1";
 
 
 void siren_on() {
     pinMode(SIREN_PIN, ON);
+    state[SIREN] = ON;
 }
 
 void siren_off() {
     pinMode(SIREN_PIN, OFF);
+    state[SIREN] = OFF;
 }
 
 void wlight_on() {
-    pinMode(SIREN_PIN, ON);
+    pinMode(WLIGHT_PIN, ON);
+    state[WLIGHT] = ON;
 }
 
 void wlight_off() {
-    pinMode(SIREN_PIN, OFF);
+    pinMode(WLIGHT_PIN, OFF);
+    state[WLIGHT] = OFF;
 }
 
 // the setup function runs once when you press reset or power the board
@@ -59,9 +70,9 @@ void setup() {
   // initialize digital pin LED_BUILTIN as an output.
   pinMode(LED_BUILTIN, OUTPUT);
   pinMode(SIREN_PIN, OUTPUT);
-  pinMode(LIGHT_PIN, OUTPUT);
-  pinMode(LIGHT_PIN, OFF);
-  state = OFF;
+  pinMode(WLIGHT_PIN, OUTPUT);
+  wlight_off();
+  siren_off();
   Serial.begin(9600);
   Serial.println(SW_VER);  
 }
