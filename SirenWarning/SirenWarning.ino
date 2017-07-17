@@ -1,4 +1,6 @@
 
+static const char* SW_VER = "Produce inspection siren. V.1.0";
+
 #define ARRAY_SIZE(X) (sizeof(X)/sizeof(X[0]))
 
 static const uint8_t SIREN_PIN = 13;
@@ -7,6 +9,21 @@ static const uint8_t WLIGHT_PIN = 13;
 enum WarningState {
   OFF = LOW,
   ON = HIGH
+};
+
+enum WarningIndex {
+  SIREN,
+  WLIGHT
+};
+
+static uint8_t warning_state[] = { 
+  OFF,
+  OFF
+};
+
+WarningState state[] = {
+  OFF,
+  OFF,
 };
 
 void siren_on() {
@@ -29,19 +46,34 @@ void wlight_off() {
     state[WLIGHT] = OFF;
 }
 
+void siren_state() {
+    Serial.print("Siren state: ");
+    Serial.println(state[SIREN]);
+}
+
+void wlight_state() {
+    Serial.print("Warning light state: ");
+    Serial.println(state[WLIGHT]);
+}
+
+void version() {
+    Serial.println(SW_VER);
+}
 
 struct Command {
   char const* const command;
-  void (*f)
-}
+  void (*handler)();
+};
 
-static const char* CMD_TABLE[] = {
-  "SIREN ON",
-  "SIREN OFF",
-  "WLIGHT ON",
-  "WLIGHT OFF",
-  "SIREN STATE",
-  "WLIGHT STATE"
+ 
+Command CMD_TABLE[] = {
+  {"SIREN ON", siren_on},
+  {"SIREN OFF", siren_off},
+  {"WLIGHT ON", wlight_on},
+  {"WLIGHT OFF", wlight_off},
+  {"SIREN STATE", siren_state},
+  {"WLIGHT STATE", wlight_state},
+  {"VER", version},
 };
 
 enum CommandIndex {
@@ -50,25 +82,11 @@ enum CommandIndex {
   WLIGHT_ON,
   WLIGHT_OFF,
   SIREN_STATE,
-  WLIGHT_STATE  
+  WLIGHT_STATE,
+  VERSION  
 };
 
-enum WarningIndex {
-  SIREN,
-  WLIGHT
-};
 
-static uint8_t warning_state[2] = { 
-  SIREN_OFF,
-  WLIGHT_OFF
-};
-
-WarningState state[] = {
-  OFF,
-  OFF,
-};
-
-static const char* SW_VER = "Produce inspection siren. V.0.1";
 
 
 
@@ -91,9 +109,10 @@ void dispatch_command(String& cmd) {
     
   bool dispatched = false;
   for (int i = 0; i < ARRAY_SIZE(CMD_TABLE); ++i) {
-    if (cmd == CMD_TABLE[i]) {
+    if (cmd == CMD_TABLE[i].command) {
       Serial.print("Dispatch command: ");
-      Serial.println(CMD_TABLE[i]);
+      Serial.println(CMD_TABLE[i].command);
+      CMD_TABLE[i].handler();
       dispatched = true;
     }
   }
@@ -105,7 +124,7 @@ void dispatch_command(String& cmd) {
 // the loop function runs over and over again forever
 void loop() {
   digitalWrite(LED_BUILTIN, HIGH);   // turn the LED on (HIGH is the voltage level)
-  delay(100);                       // wait for a second
+  delay(200);                       // wait for a second
   digitalWrite(LED_BUILTIN, LOW);    // turn the LED off by making the voltage LOW
   delay(100);                       // wait for a second
   String input = Serial.readString();
