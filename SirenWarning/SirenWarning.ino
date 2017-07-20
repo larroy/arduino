@@ -27,22 +27,22 @@ WarningState state[] = {
 };
 
 void siren_on() {
-    pinMode(SIREN_PIN, ON);
+    digitalWrite(SIREN_PIN, ON);
     state[SIREN] = ON;
 }
 
 void siren_off() {
-    pinMode(SIREN_PIN, OFF);
+    digitalWrite(SIREN_PIN, OFF);
     state[SIREN] = OFF;
 }
 
 void wlight_on() {
-    pinMode(WLIGHT_PIN, ON);
+    digitalWrite(WLIGHT_PIN, ON);
     state[WLIGHT] = ON;
 }
 
 void wlight_off() {
-    pinMode(WLIGHT_PIN, OFF);
+    digitalWrite(WLIGHT_PIN, OFF);
     state[WLIGHT] = OFF;
 }
 
@@ -100,6 +100,7 @@ void setup() {
   siren_off();
   Serial.begin(9600);
   Serial.println(SW_VER);  
+  Serial.println(LED_BUILTIN);
 }
 
 void dispatch_command(String& cmd) {
@@ -123,10 +124,10 @@ void dispatch_command(String& cmd) {
 
 // the loop function runs over and over again forever
 void loop() {
-  digitalWrite(LED_BUILTIN, HIGH);   // turn the LED on (HIGH is the voltage level)
-  delay(200);                       // wait for a second
-  digitalWrite(LED_BUILTIN, LOW);    // turn the LED off by making the voltage LOW
-  delay(100);                       // wait for a second
+  //digitalWrite(LED_BUILTIN, HIGH);   // turn the LED on (HIGH is the voltage level)
+  //delay(200);                       // wait for a second
+  //digitalWrite(LED_BUILTIN, LOW);    // turn the LED off by making the voltage LOW
+  //delay(100);                       // wait for a second
   String input = Serial.readString();
   dispatch_command(input);  
 }
