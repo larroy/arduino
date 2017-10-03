@@ -8,9 +8,9 @@
 OneWire oneWire(ONE_WIRE_BUS);
 DallasTemperature sensors(&oneWire);
 
-char const* const MQTT_SERVER = "cereza";
+char const* const MQTT_SERVER = "pepita";
 int const MQTT_PORT = 1883;
-String MQTT_CLIENT_ID("esp8266-bme280-");
+String MQTT_CLIENT_ID("esp8266-ds18b20-");
 
 
 WiFiClient wifi_client;
@@ -63,11 +63,31 @@ void connect_wifi(char const* ssid, char const* pw) {
 }
 
 #define MQTT_BUFF_SZ 64
+char buff[MQTT_BUFF_SZ];
+
+int buff_fmt(float x)
+{
+    char t_fmt[64];
+    dtostrf(x, 16, 2, t_fmt);
+    int wrote = snprintf(buff, MQTT_BUFF_SZ, 
+    //  "{\"t\": %s, \"p\": %f, \"a\": %f, \"h\": %f}", 
+      "{\"t\": %s}", 
+      t_fmt);
+    return wrote;
+}
 
 void loop() {
     sensors.requestTemperatures();
+    float temp = sensors.getTempCByIndex(0);
     Serial.print("Temperature for Device 1 is: ");
-    Serial.print(sensors.getTempCByIndex(0)); // Why "byIndex"? 
+    Serial.print(temp); 
+    if (! mqtt_client.connected()) {
+      mqtt_connect();
+    }
+    mqtt_client.loop();
+    int wrote = buff_fmt(temp);
+    mqtt_client.publish("temp", buff, wrote);
+
 /*
     float temp = bme.readTemperature();
     float pressure = bme.readPressure() / 100.0F;
