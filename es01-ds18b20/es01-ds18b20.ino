@@ -8,7 +8,7 @@
 OneWire oneWire(ONE_WIRE_BUS);
 DallasTemperature sensors(&oneWire);
 
-char const* const MQTT_SERVER = "pepita";
+char const* const MQTT_SERVER = "nanopi.lab";
 int const MQTT_PORT = 1883;
 String MQTT_CLIENT_ID("esp8266-ds18b20-");
 
@@ -39,7 +39,7 @@ void setup() {
   Serial.println(F("DS18B20 test"));
   //Wire.pins(0,2);
   //Wire.begin();
-  connect_wifi("musclenet", "nosmeanydicenjodete");
+  connect_wifi("schnecke", "wittyzoo385");
   //mqtt_connect();
   sensors.begin();
 
