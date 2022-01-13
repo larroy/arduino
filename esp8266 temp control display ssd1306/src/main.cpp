@@ -1,0 +1,41 @@
+#include <Arduino.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+
+Adafruit_SSD1306 display(128, 32, &Wire);
+
+#define ONE_WIRE_BUS 2
+OneWire oneWire(ONE_WIRE_BUS);
+DallasTemperature dallas_temp(&oneWire);
+
+void setup() {
+  // put your setup code here, to run once:
+  Serial.begin(115200);
+  dallas_temp.begin();
+  Wire.begin(D2, D1);
+  if (! display.begin(SSD1306_SWITCHCAPVCC, 0x3c))
+  {
+    for (;;) {
+      Serial.println("display init failed");
+    }
+  } 
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(WHITE);
+  display.setCursor(0,0);
+  display.println("LOL");
+  display.display();
+}
+
+void loop() {
+  // put your main code here, to run repeatedly:
+  dallas_temp.requestTemperatures();
+  float temp = dallas_temp.getTempCByIndex(0);
+  Serial.print("Temperature for Device 1 is: ");
+  Serial.print(temp); 
+  Serial.println();
+}
