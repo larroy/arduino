@@ -4,13 +4,40 @@
 #include <Adafruit_SSD1306.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
-
+#include <Ticker.h>
+#define ARRAY_SIZE(a)                               \
+  ((sizeof(a) / sizeof(*(a))) /                     \
+  static_cast<size_t>(!(sizeof(a) % sizeof(*(a)))))
 
 Adafruit_SSD1306 display(128, 32, &Wire);
 
 #define ONE_WIRE_BUS 2
 OneWire oneWire(ONE_WIRE_BUS);
 DallasTemperature dallas_temp(&oneWire);
+
+
+const char spinner[] = {'-', '\\', '|', '/'};
+uint8_t spinner_i = 0;
+
+void temp_meas() {
+  dallas_temp.requestTemperatures();
+  float temp = dallas_temp.getTempCByIndex(0);
+  //Serial.print("Temperature for Device 1 is: ");
+  //Serial.print(temp); 
+  //Serial.println();
+  char temp_buff[64];
+  memset(temp_buff, 0, 64);
+  dtostrf(temp, 16, 2, temp_buff);
+  display.clearDisplay();
+  display.setCursor(0,0);
+  display.print(temp_buff);
+  display.print(" \xF8""C");
+  display.print(spinner[spinner_i]);
+  spinner_i = (spinner_i + 1) % ARRAY_SIZE(spinner);
+  display.println();
+  //Serial.println(temp_buff);
+  display.display();
+}
 
 void setup() {
   // put your setup code here, to run once:
@@ -23,28 +50,20 @@ void setup() {
       Serial.println("display init failed");
     }
   } 
+  display.cp437(true);
   display.clearDisplay();
   display.setTextSize(2);
   display.setTextColor(WHITE);
   display.setCursor(0,0);
   display.println("LOL");
   display.display();
+  display.println("attached");
+  display.display();
+
 }
 
+
 void loop() {
-  // put your main code here, to run repeatedly:
-  dallas_temp.requestTemperatures();
-  float temp = dallas_temp.getTempCByIndex(0);
-  //Serial.print("Temperature for Device 1 is: ");
-  //Serial.print(temp); 
-  //Serial.println();
-  char temp_buff[64];
-  memset(temp_buff, 0, 64);
-  dtostrf(temp, 16, 2, temp_buff);
-  display.clearDisplay();
-  display.setCursor(0,0);
-  display.println(temp_buff);
-  //Serial.println(temp_buff);
-  display.display();
-  delay(1000);
+  temp_meas();
+  delay(200);
 }
