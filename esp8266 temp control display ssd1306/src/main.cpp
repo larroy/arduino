@@ -24,7 +24,7 @@ void setup() {
     }
   } 
   display.clearDisplay();
-  display.setTextSize(1);
+  display.setTextSize(2);
   display.setTextColor(WHITE);
   display.setCursor(0,0);
   display.println("LOL");
@@ -35,7 +35,16 @@ void loop() {
   // put your main code here, to run repeatedly:
   dallas_temp.requestTemperatures();
   float temp = dallas_temp.getTempCByIndex(0);
-  Serial.print("Temperature for Device 1 is: ");
-  Serial.print(temp); 
-  Serial.println();
+  //Serial.print("Temperature for Device 1 is: ");
+  //Serial.print(temp); 
+  //Serial.println();
+  char temp_buff[64];
+  memset(temp_buff, 0, 64);
+  dtostrf(temp, 16, 2, temp_buff);
+  display.clearDisplay();
+  display.setCursor(0,0);
+  display.println(temp_buff);
+  //Serial.println(temp_buff);
+  display.display();
+  delay(1000);
 }
