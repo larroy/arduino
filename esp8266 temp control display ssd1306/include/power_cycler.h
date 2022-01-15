@@ -6,6 +6,9 @@
 #include <cmath>
 #include <cassert>
 #include <iostream>
+#include <algorithm>
+#include "common.h"
+
 
 /**
  * @brief A very slow PWM for SSR relays 
@@ -36,9 +39,10 @@ public:
     _disable_cb(disable_cb),
     _duty_cycle(duty_cycle),
     _desired_cycle_state(num_cycles),
-    _burst_start_ms(_BURST_START_MAX_MS),
+    _burst_start_ms(0),
     _last_run_ms(),
-    _on_cycles()
+    _on_cycles(),
+    _next_cycle_expected()
   {
     assert(num_cycles > 0);
     set_duty_cycle(duty_cycle);
@@ -59,7 +63,7 @@ public:
       x = 0;
     if (_on_cycles > 0) {
       const double fincr = _num_cycles / static_cast<double>(_on_cycles);
-      std::cout << "fincr: " << fincr << std::endl;
+      //std::cout << "fincr: " << fincr << std::endl;
       uint32_t on_cycles_set = 0;
       double fi = 0;
       while (static_cast<size_t>(fi) < _desired_cycle_state.size() && on_cycles_set < _on_cycles) {
@@ -68,6 +72,9 @@ public:
         ++on_cycles_set;
       }
     }
+  }
+
+  void show_cycle_state() {
     std::cout << "cycle state: ";
     for (auto& x: _desired_cycle_state)
       std::cout << (int)x << " ";
@@ -75,20 +82,27 @@ public:
   }
 
   uint32_t heartbeat_next_ms(uint32_t cur_ms) {
-    if (cur_ms < burst_start_ms() || cur_ms >= burst_end_ms()) {
+    if (cur_ms < burst_start_ms() || cur_ms > burst_end_ms())
       _burst_start_ms = cur_ms;
-    } 
 
     if (_on_cycles == 0) {
-      enable_call();
+      disable_call();
+      _next_cycle_expected = 0;
       return burst_end_ms();
     } else if (_on_cycles == _num_cycles) {
-      disable_call();
+      enable_call();
+      _next_cycle_expected = 0;
       return burst_end_ms();
     } else {
-      std::cout << "cur_ms: " << cur_ms << " start: " << burst_start_ms() << " end: " << burst_end_ms() << std::endl;
-      size_t cur_cycle = static_cast<size_t>(range_map(cur_ms, burst_start_ms(), burst_end_ms()-_cycle_dur_ms, 0.0, static_cast<double>(_num_cycles-1)));
-      std::cout << "cur_cycle: " << cur_cycle << " of " << _desired_cycle_state.size() << std::endl;
+      std::cout << "cur_ms: " << cur_ms << " start: " << burst_start_ms() << " end: " << burst_end_ms() << " cur_ms_clamp: ";
+      cur_ms = static_cast<uint32_t>(std::clamp(static_cast<double>(cur_ms), burst_start_ms(), burst_end_ms() - _cycle_dur_ms));
+      std::cout << cur_ms;
+      size_t cur_cycle = static_cast<size_t>(range_map(cur_ms, burst_start_ms(), burst_end_ms() - _cycle_dur_ms, 0.0, static_cast<double>(_num_cycles-1)));
+      std::cout << " cur_cycle: " << cur_cycle << " of " << _desired_cycle_state.size() << std::endl;
+      if (cur_cycle != _next_cycle_expected)
+        std::cout << "missed cycle, cur_cycle: " << cur_cycle << " expected: " << _next_cycle_expected << std::endl;
+      if (cur_cycle == 0)
+        show_cycle_state();
       
       assert(cur_cycle < _desired_cycle_state.size());
       const uint8_t desired_cycle_cur = _desired_cycle_state[cur_cycle];
@@ -100,9 +114,11 @@ public:
       while (next_cycle_change < _desired_cycle_state.size() && desired_cycle_cur == _desired_cycle_state[next_cycle_change])
         ++next_cycle_change;
       if (next_cycle_change < _num_cycles) {
+        _next_cycle_expected = next_cycle_change;
         const double next_change_ms = range_map(static_cast<double>(next_cycle_change), 0.0, static_cast<double>(_num_cycles-1), static_cast<double>(burst_start_ms()), static_cast<double>(burst_end_ms()-_cycle_dur_ms));
         return next_change_ms;
       } else {
+        _next_cycle_expected = 0;
         return burst_end_ms();
       }
     }
@@ -130,14 +146,6 @@ public:
       _disable_cb();
   }
 
-  static double range_map(double x, double x_lo, double x_hi, double y_lo, double y_hi) {
-    assert(x_lo < x_hi);
-    assert(y_lo <= y_hi);
-    assert(x_lo <= x && x <= x_hi);
-    double y = y_lo + ((y_hi - y_lo) / (x_hi - x_lo)) * (x - x_lo);
-    return y;
-  }
-
   double _cycle_dur_ms;
   uint32_t _num_cycles;
   callback_function_t _enable_cb;
@@ -147,5 +155,6 @@ public:
   uint32_t _burst_start_ms;
   uint32_t _last_run_ms;
   uint32_t _on_cycles;
+  uint32_t _next_cycle_expected;
   static inline uint32_t _BURST_START_MAX_MS = std::numeric_limits<uint32_t>::max();
 };

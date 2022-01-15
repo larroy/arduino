@@ -5,9 +5,9 @@
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include <Ticker.h>
-#define ARRAY_SIZE(a)                               \
-  ((sizeof(a) / sizeof(*(a))) /                     \
-  static_cast<size_t>(!(sizeof(a) % sizeof(*(a)))))
+#include "pid.h"
+#include "power_cycler.h"
+
 
 Adafruit_SSD1306 display(128, 32, &Wire);
 
@@ -21,6 +21,28 @@ uint8_t spinner_i = 0;
 
 const double ticker_switch_freq_hz = 2;
 Ticker ticker_switch;
+
+// Power cycler
+Ticker power_cycler_ticker;
+const double POWER_CYCLE_DUR_MS = 500.0;
+const double POWER_CYCLE_NUM_CYCLES = 26;
+
+void ssr_enable() {
+  Serial.println("enable");
+}
+
+void ssr_disable() {
+  Serial.println("disable");
+}
+
+PowerCycler power_cycler(POWER_CYCLE_DUR_MS, POWER_CYCLE_NUM_CYCLES, ssr_enable, ssr_disable);
+
+
+void power_cycler_tick() {
+  double next_ms = power_cycler.heartbeat_next_ms(millis());
+  double delta = max(next_ms - millis(), 0.0);
+  power_cycler_ticker.once_ms_scheduled(delta, power_cycler_tick);
+}
 
 void temp_meas() {
   dallas_temp.requestTemperatures();
@@ -44,7 +66,7 @@ void temp_meas() {
 
 void ticker_freq_fn ()
 {
-  Serial.print("ticker 2hz ");
+  Serial.print("> ticker 2hz ");
   long const ms = millis();
   Serial.println(ms);
 }
@@ -71,6 +93,8 @@ void setup() {
   display.println("attached");
   display.display();
   ticker_switch.attach(1 / ticker_switch_freq_hz, ticker_freq_fn);
+  power_cycler.set_duty_cycle(0.5);
+  power_cycler_tick();
 }
 
 

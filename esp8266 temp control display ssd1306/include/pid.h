@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <limits>
+#include "common.h"
 
 
 
@@ -30,12 +31,11 @@ public:
       double control_upper_limit=std::numeric_limits<double>::max(),
       double control_lower_limit=std::numeric_limits<double>::min()
       ) :
-
+    setpoint(setpoint),
     kp(kp),
     ki(ki),
     kd(kd),
     tau_s(tau_s),
-    setpoint(setpoint),
     integ_upper_limit(integ_upper_limit),
     integ_lower_limit(integ_lower_limit),
     control_upper_limit(control_upper_limit),
@@ -53,7 +53,7 @@ public:
   double update(double measure, double dt_s=1) {
     double err = setpoint - measure;    
     double control = kp * err + ki * integral(err) + kd * derivative(err, dt_s);
-    return clamp(control, control_lower_limit, control_upper_limit);
+    return std::clamp(control, control_lower_limit, control_upper_limit);
   }
 
 protected:
@@ -62,7 +62,7 @@ protected:
     if (ki == 0)
       return 0;
     integ_err += err;
-    integ_err = clamp(err, integ_lower_limit, integ_upper_limit);
+    integ_err = std::clamp(err, integ_lower_limit, integ_upper_limit);
     return integ_err;
   }
 
@@ -76,11 +76,6 @@ protected:
     return kd * d_err_lpf;
   }
 
-//private:
-public:
-  static double clamp(double x, double lo, double hi) {
-    return std::max(std::min(x, hi), lo);
-  }
 
 public:
   double setpoint;
