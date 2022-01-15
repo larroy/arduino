@@ -1,0 +1,151 @@
+#pragma once
+
+#include <functional>
+#include <memory>
+#include <vector>
+#include <cmath>
+#include <cassert>
+#include <iostream>
+
+/**
+ * @brief A very slow PWM for SSR relays 
+ */
+class PowerCycler {
+public:
+  typedef std::function<void(void)> callback_function_t;
+
+  /**
+   * @brief Construct a new Power Cycler object
+   * 
+   * @param cycle_dur_ms 
+   * @param num_cycles 
+   * @param enable_cb 
+   * @param disable_cb 
+   * @param duty_cycle duty cycle [0,1]
+   */
+  PowerCycler(
+    double cycle_dur_ms,
+    uint32_t num_cycles,
+    callback_function_t enable_cb = {},
+    callback_function_t disable_cb = {},
+    double duty_cycle = 0
+  ) :
+    _cycle_dur_ms(cycle_dur_ms),
+    _num_cycles(num_cycles),
+    _enable_cb(enable_cb),
+    _disable_cb(disable_cb),
+    _duty_cycle(duty_cycle),
+    _desired_cycle_state(num_cycles),
+    _burst_start_ms(_BURST_START_MAX_MS),
+    _last_run_ms(),
+    _on_cycles()
+  {
+    assert(num_cycles > 0);
+    set_duty_cycle(duty_cycle);
+    _desired_cycle_state.resize(num_cycles);
+  }
+
+
+  /**
+   * @brief Set the duty cycle object
+   * 
+   * @param duty duty cycle [0, 1]
+   */
+  void set_duty_cycle(double duty)
+  {
+    assert(duty <= 1 && duty >= 0);
+    _on_cycles = std::round(duty * _num_cycles);
+    for (auto& x: _desired_cycle_state)
+      x = 0;
+    if (_on_cycles > 0) {
+      const double fincr = _num_cycles / static_cast<double>(_on_cycles);
+      std::cout << "fincr: " << fincr << std::endl;
+      uint32_t on_cycles_set = 0;
+      double fi = 0;
+      while (static_cast<size_t>(fi) < _desired_cycle_state.size() && on_cycles_set < _on_cycles) {
+        _desired_cycle_state[static_cast<size_t>(fi)] = 1;
+        fi += fincr;
+        ++on_cycles_set;
+      }
+    }
+    std::cout << "cycle state: ";
+    for (auto& x: _desired_cycle_state)
+      std::cout << (int)x << " ";
+    std::cout << std::endl;
+  }
+
+  uint32_t heartbeat_next_ms(uint32_t cur_ms) {
+    if (cur_ms < burst_start_ms() || cur_ms >= burst_end_ms()) {
+      _burst_start_ms = cur_ms;
+    } 
+
+    if (_on_cycles == 0) {
+      enable_call();
+      return burst_end_ms();
+    } else if (_on_cycles == _num_cycles) {
+      disable_call();
+      return burst_end_ms();
+    } else {
+      std::cout << "cur_ms: " << cur_ms << " start: " << burst_start_ms() << " end: " << burst_end_ms() << std::endl;
+      size_t cur_cycle = static_cast<size_t>(range_map(cur_ms, burst_start_ms(), burst_end_ms()-_cycle_dur_ms, 0.0, static_cast<double>(_num_cycles-1)));
+      std::cout << "cur_cycle: " << cur_cycle << " of " << _desired_cycle_state.size() << std::endl;
+      
+      assert(cur_cycle < _desired_cycle_state.size());
+      const uint8_t desired_cycle_cur = _desired_cycle_state[cur_cycle];
+      if (desired_cycle_cur)
+        enable_call();
+      else
+        disable_call();
+      size_t next_cycle_change = cur_cycle;
+      while (next_cycle_change < _desired_cycle_state.size() && desired_cycle_cur == _desired_cycle_state[next_cycle_change])
+        ++next_cycle_change;
+      if (next_cycle_change < _num_cycles) {
+        const double next_change_ms = range_map(static_cast<double>(next_cycle_change), 0.0, static_cast<double>(_num_cycles-1), static_cast<double>(burst_start_ms()), static_cast<double>(burst_end_ms()-_cycle_dur_ms));
+        return next_change_ms;
+      } else {
+        return burst_end_ms();
+      }
+    }
+  }
+
+  double full_burst_duration_ms() {
+    return _cycle_dur_ms * _num_cycles;
+  }
+
+  double burst_start_ms() {
+    return _burst_start_ms;
+  }
+  
+  double burst_end_ms() {
+    return burst_start_ms() + full_burst_duration_ms();
+  }
+
+  void enable_call() {
+    if (_enable_cb)
+      _enable_cb();
+  }
+
+  void disable_call() {
+    if (_disable_cb)
+      _disable_cb();
+  }
+
+  static double range_map(double x, double x_lo, double x_hi, double y_lo, double y_hi) {
+    assert(x_lo < x_hi);
+    assert(y_lo <= y_hi);
+    assert(x_lo <= x && x <= x_hi);
+    double y = y_lo + ((y_hi - y_lo) / (x_hi - x_lo)) * (x - x_lo);
+    return y;
+  }
+
+  double _cycle_dur_ms;
+  uint32_t _num_cycles;
+  callback_function_t _enable_cb;
+  callback_function_t _disable_cb;
+  double _duty_cycle;
+  std::vector<uint8_t> _desired_cycle_state;
+  uint32_t _burst_start_ms;
+  uint32_t _last_run_ms;
+  uint32_t _on_cycles;
+  static inline uint32_t _BURST_START_MAX_MS = std::numeric_limits<uint32_t>::max();
+};

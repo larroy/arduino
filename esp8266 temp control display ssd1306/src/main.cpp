@@ -19,6 +19,9 @@ DallasTemperature dallas_temp(&oneWire);
 const char spinner[] = {'-', '\\', '|', '/'};
 uint8_t spinner_i = 0;
 
+const double ticker_switch_freq_hz = 2;
+Ticker ticker_switch;
+
 void temp_meas() {
   dallas_temp.requestTemperatures();
   float temp = dallas_temp.getTempCByIndex(0);
@@ -38,6 +41,14 @@ void temp_meas() {
   //Serial.println(temp_buff);
   display.display();
 }
+
+void ticker_freq_fn ()
+{
+  Serial.print("ticker 2hz ");
+  long const ms = millis();
+  Serial.println(ms);
+}
+
 
 void setup() {
   // put your setup code here, to run once:
@@ -59,7 +70,7 @@ void setup() {
   display.display();
   display.println("attached");
   display.display();
-
+  ticker_switch.attach(1 / ticker_switch_freq_hz, ticker_freq_fn);
 }
 
 
