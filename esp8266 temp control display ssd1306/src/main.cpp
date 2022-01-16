@@ -21,12 +21,12 @@ const char spinner[] = {'-', '\\', '|', '/'};
 uint8_t spinner_i = 0;
 
 const double TICKER_TEMP_MEAS_HZ = 1;
-const double TICKER_PID_PER_S = 2;
+const double TICKER_PID_PERIOD_S = 2;
 Ticker ticker_switch;
 
 Ticker prop_control_ticker;
 Ticker pid_ticker;
-PID pid(25.0, 1/2.0, 0, 0, 1, 0);
+PID pid(25.0, 1/4.0, 0, 0, 1, 0);
 const double PROP_CONTROL_CYCLE_DUR_MS = 500.0;
 const double PROP_CONTROL_NUM_CYCLES = 26;
 
@@ -37,13 +37,13 @@ uint32_t pid_last_update_ms = 0;
 
 
 void ssr_enable() {
-  Serial.println("enable");
+  //Serial.println("enable");
   ssr_enabled = true;
   disp_needs_update = true;
 }
 
 void ssr_disable() {
-  Serial.println("disable");
+  //Serial.println("disable");
   ssr_enabled = false;
   disp_needs_update = true;
 }
@@ -121,7 +121,7 @@ void setup() {
   display.display();
   ticker_switch.attach(1 / TICKER_TEMP_MEAS_HZ, ticker_temp_meas_fn);
   proportional_controller.set_duty_cycle(0.5);
-  pid_ticker.attach(TICKER_PID_PER_S, pid_tick);
+  pid_ticker.attach(TICKER_PID_PERIOD_S, pid_tick);
   prop_control_tick();
 }
 
