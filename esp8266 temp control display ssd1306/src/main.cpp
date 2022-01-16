@@ -27,8 +27,8 @@ Ticker ticker_switch;
 Ticker prop_control_ticker;
 Ticker pid_ticker;
 PID pid(25.0, 1/2.0, 0, 0, 1, 0);
-const double POWER_CYCLE_DUR_MS = 500.0;
-const double POWER_CYCLE_NUM_CYCLES = 26;
+const double PROP_CONTROL_CYCLE_DUR_MS = 500.0;
+const double PROP_CONTROL_NUM_CYCLES = 26;
 
 float last_temp = 0.;
 bool ssr_enabled = false;
@@ -50,7 +50,7 @@ void ssr_disable() {
 
 void pid_tick();
 
-ProportionalController proportional_controller(POWER_CYCLE_DUR_MS, POWER_CYCLE_NUM_CYCLES, ssr_enable, ssr_disable, 0.0, pid_tick);
+ProportionalController proportional_controller(PROP_CONTROL_CYCLE_DUR_MS, PROP_CONTROL_NUM_CYCLES, ssr_enable, ssr_disable, 0.0, pid_tick);
 
 void pid_tick() {
   double delta_ms = millis() - pid_last_update_ms;
