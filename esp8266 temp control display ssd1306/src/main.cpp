@@ -19,7 +19,7 @@ DallasTemperature dallas_temp(&oneWire);
 const char spinner[] = {'-', '\\', '|', '/'};
 uint8_t spinner_i = 0;
 
-const double ticker_switch_freq_hz = 2;
+const double TICKER_TEMP_MEAS_HZ = 1;
 Ticker ticker_switch;
 
 // Power cycler
@@ -27,12 +27,20 @@ Ticker power_cycler_ticker;
 const double POWER_CYCLE_DUR_MS = 500.0;
 const double POWER_CYCLE_NUM_CYCLES = 26;
 
+float last_temp = 0.;
+bool ssr_enabled = false;
+bool disp_needs_update = true;
+
 void ssr_enable() {
   Serial.println("enable");
+  ssr_enabled = true;
+  disp_needs_update = true;
 }
 
 void ssr_disable() {
   Serial.println("disable");
+  ssr_enabled = false;
+  disp_needs_update = true;
 }
 
 PowerCycler power_cycler(POWER_CYCLE_DUR_MS, POWER_CYCLE_NUM_CYCLES, ssr_enable, ssr_disable);
@@ -44,31 +52,36 @@ void power_cycler_tick() {
   power_cycler_ticker.once_ms_scheduled(delta, power_cycler_tick);
 }
 
-void temp_meas() {
-  dallas_temp.requestTemperatures();
-  float temp = dallas_temp.getTempCByIndex(0);
-  //Serial.print("Temperature for Device 1 is: ");
-  //Serial.print(temp); 
-  //Serial.println();
+void refresh_display(float temp, bool ssr_enabled) {
   char temp_buff[64];
   memset(temp_buff, 0, 64);
   dtostrf(temp, 16, 2, temp_buff);
   display.clearDisplay();
   display.setCursor(0,0);
   display.print(temp_buff);
-  display.print(" \xF8""C");
+  display.print("\xF8""C");
   display.print(spinner[spinner_i]);
   spinner_i = (spinner_i + 1) % ARRAY_SIZE(spinner);
-  display.println();
-  //Serial.println(temp_buff);
+  if (ssr_enabled)
+    display.print("\xDB");
+  else
+    display.print("\xFE");
+  //auto cx = display.getCursorX();
+  //auto cy = display.getCursorY();
+  //Serial.printf("cx: %d cy: %d", cx, cy);
   display.display();
 }
 
-void ticker_freq_fn ()
+float temp_meas() {
+  dallas_temp.requestTemperatures();
+  float temp = dallas_temp.getTempCByIndex(0);
+  return temp;
+}
+
+void ticker_temp_meas_fn ()
 {
-  Serial.print("> ticker 2hz ");
-  long const ms = millis();
-  Serial.println(ms);
+  last_temp = temp_meas();
+  disp_needs_update = true;
 }
 
 
@@ -92,13 +105,19 @@ void setup() {
   display.display();
   display.println("attached");
   display.display();
-  ticker_switch.attach(1 / ticker_switch_freq_hz, ticker_freq_fn);
+  ticker_switch.attach(1 / TICKER_TEMP_MEAS_HZ, ticker_temp_meas_fn);
   power_cycler.set_duty_cycle(0.5);
   power_cycler_tick();
 }
 
+uint32_t display_last_update_ms = 0;
+uint32_t DISPLAY_UPDATE_INTERVAL_MS = 100;
 
 void loop() {
-  temp_meas();
-  delay(200);
+  if (millis() - display_last_update_ms > DISPLAY_UPDATE_INTERVAL_MS || disp_needs_update) {
+    refresh_display(last_temp, ssr_enabled);
+    display_last_update_ms = millis();
+    disp_needs_update = false;
+  }
+  yield();
 }

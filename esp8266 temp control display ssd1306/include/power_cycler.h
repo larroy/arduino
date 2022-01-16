@@ -95,12 +95,14 @@ public:
       return burst_end_ms();
     } else {
       std::cout << "cur_ms: " << cur_ms << " start: " << burst_start_ms() << " end: " << burst_end_ms() << " cur_ms_clamp: ";
-      cur_ms = static_cast<uint32_t>(std::clamp(static_cast<double>(cur_ms), burst_start_ms(), burst_end_ms() - _cycle_dur_ms));
+      cur_ms = static_cast<uint32_t>(std::clamp(cur_ms, burst_start_ms(), burst_end_ms() - _cycle_dur_ms));
       std::cout << cur_ms;
       size_t cur_cycle = static_cast<size_t>(range_map(cur_ms, burst_start_ms(), burst_end_ms() - _cycle_dur_ms, 0.0, static_cast<double>(_num_cycles-1)));
       std::cout << " cur_cycle: " << cur_cycle << " of " << _desired_cycle_state.size() << std::endl;
-      if (cur_cycle != _next_cycle_expected)
-        std::cout << "missed cycle, cur_cycle: " << cur_cycle << " expected: " << _next_cycle_expected << std::endl;
+      if (cur_cycle != _next_cycle_expected) {
+        const double next_change_expected_ms = range_map(static_cast<double>(_next_cycle_expected), 0.0, static_cast<double>(_num_cycles-1), static_cast<double>(burst_start_ms()), static_cast<double>(burst_end_ms()-_cycle_dur_ms));
+        std::cout << "missed cycle, cur_cycle: " << cur_cycle << " expected: " << _next_cycle_expected << " expected ms: " << next_change_expected_ms << std::endl;
+      }
       if (cur_cycle == 0)
         show_cycle_state();
       
@@ -124,15 +126,15 @@ public:
     }
   }
 
-  double full_burst_duration_ms() {
+  uint32_t full_burst_duration_ms() {
     return _cycle_dur_ms * _num_cycles;
   }
 
-  double burst_start_ms() {
+  uint32_t burst_start_ms() {
     return _burst_start_ms;
   }
   
-  double burst_end_ms() {
+  uint32_t burst_end_ms() {
     return burst_start_ms() + full_burst_duration_ms();
   }
 
@@ -146,7 +148,7 @@ public:
       _disable_cb();
   }
 
-  double _cycle_dur_ms;
+  uint32_t _cycle_dur_ms;
   uint32_t _num_cycles;
   callback_function_t _enable_cb;
   callback_function_t _disable_cb;
