@@ -6,7 +6,7 @@
 #include <DallasTemperature.h>
 #include <Ticker.h>
 #include "pid.h"
-#include "power_cycler.h"
+#include "proportional_controller.h"
 
 
 Adafruit_SSD1306 display(128, 32, &Wire);
@@ -43,11 +43,11 @@ void ssr_disable() {
   disp_needs_update = true;
 }
 
-PowerCycler power_cycler(POWER_CYCLE_DUR_MS, POWER_CYCLE_NUM_CYCLES, ssr_enable, ssr_disable);
+ProportionalController proportional_controller(POWER_CYCLE_DUR_MS, POWER_CYCLE_NUM_CYCLES, ssr_enable, ssr_disable);
 
 
 void power_cycler_tick() {
-  double next_ms = power_cycler.heartbeat_next_ms(millis());
+  double next_ms = proportional_controller.heartbeat_next_ms(millis());
   double delta = max(next_ms - millis(), 0.0);
   power_cycler_ticker.once_ms_scheduled(delta, power_cycler_tick);
 }
@@ -106,7 +106,7 @@ void setup() {
   display.println("attached");
   display.display();
   ticker_switch.attach(1 / TICKER_TEMP_MEAS_HZ, ticker_temp_meas_fn);
-  power_cycler.set_duty_cycle(0.5);
+  proportional_controller.set_duty_cycle(0.5);
   power_cycler_tick();
 }
 

@@ -25,11 +25,11 @@ public:
       double kp,
       double ki=0,
       double kd=0,
+      double control_upper_limit=std::numeric_limits<double>::max(),
+      double control_lower_limit=std::numeric_limits<double>::min(),
       double tau_s=1,
       double integ_upper_limit=0,
-      double integ_lower_limit=0,
-      double control_upper_limit=std::numeric_limits<double>::max(),
-      double control_lower_limit=std::numeric_limits<double>::min()
+      double integ_lower_limit=0
       ) :
     setpoint(setpoint),
     kp(kp),
@@ -58,7 +58,6 @@ public:
 
 protected:
   double integral(double err) {
-
     if (ki == 0)
       return 0;
     integ_err += err;
@@ -67,7 +66,7 @@ protected:
   }
 
   double derivative(double err, double dt_s) {
-    if (kd==0.0)
+    if (kd == 0.0)
       return 0.0;
     double alpha = dt_s / ((tau_s) + dt_s);
     double err_lpf =  alpha * err + (1 - alpha) * err_lpf_prev;
@@ -82,11 +81,11 @@ public:
   double kp;
   double ki;
   double kd;
+  double control_upper_limit;
+  double control_lower_limit;
   double tau_s;
   double integ_upper_limit;
   double integ_lower_limit;
-  double control_upper_limit;
-  double control_lower_limit;
 
 protected:
   double err_lpf_prev=0;
