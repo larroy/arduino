@@ -31,6 +31,7 @@ const double PROP_CONTROL_CYCLE_DUR_MS = 500.0;
 const double PROP_CONTROL_NUM_CYCLES = 26;
 
 float last_temp = 0.;
+double ssr_control = 0;
 bool ssr_enabled = false;
 bool disp_needs_update = true;
 uint32_t pid_last_update_ms = 0;
@@ -54,9 +55,9 @@ ProportionalController proportional_controller(PROP_CONTROL_CYCLE_DUR_MS, PROP_C
 
 void pid_tick() {
   double delta_ms = millis() - pid_last_update_ms;
-  double control = pid.update_ms(last_temp, delta_ms);
-  cout << " pid_tick control:  " << control << " last: " << last_temp << endl;
-  proportional_controller.set_duty_cycle(control);  
+  ssr_control = pid.update_ms(last_temp, delta_ms);
+  cout << " pid_tick control:  " << ssr_control << " last: " << last_temp << endl;
+  proportional_controller.set_duty_cycle(ssr_control);  
 }
 
 
@@ -83,6 +84,8 @@ void refresh_display(float temp, bool ssr_enabled) {
   //auto cx = display.getCursorX();
   //auto cy = display.getCursorY();
   //Serial.printf("cx: %d cy: %d", cx, cy);
+  int16_t powerline_len = static_cast<int16_t>(ssr_control * 128);
+  display.drawLine(0, 31, powerline_len, 31, 1);
   display.display();
 }
 
