@@ -6,7 +6,7 @@
 
 
 
-class Pid {
+class PID {
 public: 
   /**
    * @brief Construct a new Pid object
@@ -21,8 +21,8 @@ public:
    * @param control_upper_limit
    * @param control_lower_limit
    */
-  Pid(double setpoint,
-      double kp,
+  PID(double setpoint=0,
+      double kp=0,
       double ki=0,
       double kd=0,
       double control_upper_limit=std::numeric_limits<double>::max(),
@@ -48,12 +48,24 @@ public:
    *  
    * @param measure 
    * @param dt_s delta seconds since last update
-   * @return double 
+   * @return double control signal
    */
   double update(double measure, double dt_s=1) {
     double err = setpoint - measure;    
     double control = kp * err + ki * integral(err) + kd * derivative(err, dt_s);
     return std::clamp(control, control_lower_limit, control_upper_limit);
+  }
+
+  double update_ms(double measure, double dt_ms=1000) {
+    return update(measure, dt_ms / 1000);
+  }
+
+  void set_proportional_band(double delta) {
+    kp = 2 / delta;
+  }
+
+  void modify_set_point(double x) {
+    setpoint = x;
   }
 
 protected:
@@ -68,7 +80,7 @@ protected:
   double derivative(double err, double dt_s) {
     if (kd == 0.0)
       return 0.0;
-    double alpha = dt_s / ((tau_s) + dt_s);
+    double alpha = dt_s / ((tau_s) + dt_s);  // https://en.wikipedia.org/wiki/Low-pass_filter  (Discrete-time realization)
     double err_lpf =  alpha * err + (1 - alpha) * err_lpf_prev;
     double d_err_lpf = err_lpf - err_lpf_prev;
     err_lpf_prev = err_lpf;
@@ -81,11 +93,11 @@ public:
   double kp;
   double ki;
   double kd;
-  double control_upper_limit;
-  double control_lower_limit;
   double tau_s;
   double integ_upper_limit;
   double integ_lower_limit;
+  double control_upper_limit;
+  double control_lower_limit;
 
 protected:
   double err_lpf_prev=0;
