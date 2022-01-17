@@ -25,8 +25,8 @@ public:
       double kp=0,
       double ki=0,
       double kd=0,
-      double control_upper_limit=std::numeric_limits<double>::max(),
       double control_lower_limit=std::numeric_limits<double>::min(),
+      double control_upper_limit=std::numeric_limits<double>::max(),
       double tau_s=1,
       double integ_upper_limit=0,
       double integ_lower_limit=0
@@ -36,10 +36,10 @@ public:
     ki(ki),
     kd(kd),
     tau_s(tau_s),
-    integ_upper_limit(integ_upper_limit),
     integ_lower_limit(integ_lower_limit),
-    control_upper_limit(control_upper_limit),
-    control_lower_limit(control_lower_limit)
+    integ_upper_limit(integ_upper_limit),
+    control_lower_limit(control_lower_limit),
+    control_upper_limit(control_upper_limit)
   {
   }
 
@@ -64,7 +64,7 @@ public:
     kp = 2 / delta;
   }
 
-  void modify_set_point(double x) {
+  void change_setpoint(double x) {
     setpoint = x;
   }
 
@@ -94,10 +94,10 @@ public:
   double ki;
   double kd;
   double tau_s;
-  double integ_upper_limit;
   double integ_lower_limit;
-  double control_upper_limit;
+  double integ_upper_limit;
   double control_lower_limit;
+  double control_upper_limit;
 
 protected:
   double err_lpf_prev=0;
