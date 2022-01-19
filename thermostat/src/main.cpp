@@ -1,32 +1,42 @@
 #include <Arduino.h>
-#include <vector>
-#include "thermistor.h"
-using std::vector;
 const int adc_pin = 35;
 
 const double Rth = 4700.0;
-const double a = 283786.2;
-const double b = 0.06593;
-const double c = 49886.0;
-
 const double adc_vref = 3.3;
 const double alpha = 0.8;
+#include <Thermistor.h>
+#include <NTC_Thermistor.h>
+
+#define SENSOR_PIN             adc_pin
+#define REFERENCE_RESISTANCE   4700
+#define NOMINAL_RESISTANCE     100000
+#define NOMINAL_TEMPERATURE    25
+#define B_VALUE                3950
+#define STM32_ANALOG_RESOLUTION 4095
+
+Thermistor* thermistor;
+
 
 void setup() {
   // put your setup code here, to run once:
   Serial.begin(115200);
+    thermistor = new NTC_Thermistor(
+    SENSOR_PIN,
+    REFERENCE_RESISTANCE,
+    NOMINAL_RESISTANCE,
+    NOMINAL_TEMPERATURE,
+    B_VALUE,
+    STM32_ANALOG_RESOLUTION // <- for a thermistor calibration
+  );
 }
 
-double filt_temp = 25;
-thermistor therm(adc_pin, 0);
 
 void loop() {
   uint16_t val = analogRead(adc_pin);
-  double adc_voltage = (adc_vref * static_cast<double>(val)) / static_cast<double>((1U<<12)-1);
-  //Serial.println(adc_voltage);
-  // https://makersportal.com/blog/2019/1/15/arduino-thermistor-theory-calibration-and-experiment#:~:text=An%20NTC%203950%20100k%20thermistor,resistance%20at%2025%20degrees%20Celsius.&text=The%20performance%20of%20the%20thermistor,Newton's%20law%20of%20cooling%20experiment.
-  double acq_temp = -(1/b) * log(((Rth*adc_voltage) / (a*(adc_vref-adc_voltage))) - (c/a));
-  filt_temp = alpha*filt_temp + (1-alpha)*acq_temp;
-  Serial.printf("adc: %d adc_voltage: %f t: %f (raw: %f)\n", val, adc_voltage, filt_temp, acq_temp);
+  Serial.println(val);
+  //double adc_voltage = (adc_vref * static_cast<double>(val)) / static_cast<double>((1U<<12)-1);
+  const double temp = thermistor->readCelsius();
+  Serial.printf("temp: %f\n", temp);
+  //Serial.printf("adc voltage: %d temp: %d\n", adc_voltage, temp);
   delay(250);
 }
