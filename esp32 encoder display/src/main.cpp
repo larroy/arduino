@@ -1,0 +1,51 @@
+#include <Arduino.h>
+#include <ESP32Encoder.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+ESP32Encoder encoder(true);
+Adafruit_SSD1306 display(128, 32, &Wire);
+
+static const char* LOG_TAG = "main";
+#define LOG_LOCAL_LEVEL ESP_LOG_DEBUG
+
+void setup(){
+  pinMode(LED_BUILTIN, OUTPUT);
+	
+	Serial.begin(115200);
+	// Enable the weak pull down resistors
+
+	//ESP32Encoder::useInternalWeakPullResistors=DOWN;
+	// Enable the weak pull up resistors
+	ESP32Encoder::useInternalWeakPullResistors=UP;
+	encoder.attachSingleEdge(4, 5);
+	encoder.clearCount();
+  encoder.setFilter(1023);
+
+  if (! display.begin(SSD1306_SWITCHCAPVCC, 0x3c))
+  {
+    for (;;) {
+      Serial.println("display init failed");
+    }
+  }
+  display.cp437(true);
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setTextColor(WHITE);
+  display.setCursor(0,0);
+  display.display();
+  esp_log_level_set("*", ESP_LOG_DEBUG);        
+  esp_log_level_set("main", ESP_LOG_DEBUG);        
+  esp_log_level_set("ESP32Encoder", ESP_LOG_DEBUG);        
+}
+
+void loop(){
+	// Loop and read the count
+	//Serial.printf("Encoder count = %lld\n", encoder.getCount());
+  display.clearDisplay();
+  display.setCursor(0,0);
+  display.printf("E: %lld\n", encoder.getCount());
+  display.display();
+	delay(100);
+  ESP_LOGD(LOG_TAG, "omg");
+}
