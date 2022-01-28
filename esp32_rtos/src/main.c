@@ -5,7 +5,7 @@
 #include "esp_timer.h"
 #include "sdkconfig.h"
 
-#define BLINK_GPIO 21 // devkit is 2 beetle is 0 - other boards may have a different pin
+#define BLINK_GPIO 2 // devkit is 2 beetle is 0 - other boards may have a different pin
 
 esp_timer_create_args_t create_args;
 esp_timer_handle_t timer_handle;
@@ -15,6 +15,7 @@ void timer_expired(void *p)
 {
     b = (~b) & 1;
     gpio_set_level(BLINK_GPIO, b);
+    printf("timer_expired\n");
 }
 
 void app_main()
