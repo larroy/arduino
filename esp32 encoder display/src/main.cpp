@@ -3,7 +3,14 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
-ESP32Encoder encoder(true);
+static IRAM_ATTR void enc_cb() {
+  Serial.print("enc cb\n");
+  static bool leds = false;
+	digitalWrite(LED_BUILTIN, (int)leds);
+	leds = !leds;
+}
+
+ESP32Encoder encoder(true, enc_cb);
 Adafruit_SSD1306 display(128, 32, &Wire);
 
 static const char* LOG_TAG = "main";
