@@ -46,6 +46,6 @@ void loop(){
   display.setCursor(0,0);
   display.printf("E: %lld\n", encoder.getCount());
   display.display();
-	delay(100);
+	delay(500);
   ESP_LOGD(LOG_TAG, "omg");
 }
