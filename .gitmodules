@@ -1,3 +1,6 @@
 [submodule "libraries/Adafruit_SH1106"]
 	path = libraries/Adafruit_SH1106
 	url = git@github.com:larroy/Adafruit_SH1106.git
+[submodule "esp32 encoder display/lib/ESP32Encoder"]
+	path = esp32 encoder display/lib/ESP32Encoder
+	url = git@github.com:larroy/ESP32Encoder.git
