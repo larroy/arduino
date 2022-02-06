@@ -6,34 +6,30 @@
 #include "emenu.h"
 #include "adafruit_gfx_renderer.h"
 
-static IRAM_ATTR void enc_cb(ESP32Encoder* enc) {
-  Serial.printf("enc cb: count: %d\n", enc->getCount());
-  static bool leds = false;
-  digitalWrite(LED_BUILTIN, (int)leds);
-  leds = !leds;
-}
 
-extern bool loopTaskWDTEnabled;
-extern TaskHandle_t loopTaskHandle;
-
-ESP32Encoder encoder(true, enc_cb);
-Adafruit_SSD1306 display(128, 32, &Wire);
-
-static const char* LOG_TAG = "main";
-
-
+#define ENC_PUSH_PIN 18
 
 class DisplayGUI {
 public:
-  DisplayGUI (Adafruit_SSD1306* display) :
+  DisplayGUI(Adafruit_SSD1306* display) :
     ada_gfx_r(display),
-    gui(&ada_gfx_r, &controller, 0, 0, 128, 32),
-    label(&gui, 0, 0, 120, 50, static_cast<emenu::Label::fn_refresh_t>(std::bind(&DisplayGUI::label_refresh, this))),
+    gui(&ada_gfx_r, 0, 0, 128, 32),
+    label(&gui, 0, 0, 120, 50,
+      static_cast<emenu::Label::fn_refresh_t>(std::bind(&DisplayGUI::label_refresh, this))
+    ),
+    dvalue(&gui, 60, 0, 120, 50,
+       static_cast<emenu::DValue::fn_refresh_t>(std::bind(&DisplayGUI::dval_refresh, this)), 12, 2
+    ),
+    ivalueinput(&gui, 30, 16, 0, 0,
+      nullptr,
+      static_cast<emenu::IValueInput<uint16_t>::fn_set_t>(std::bind(&DisplayGUI::ival_set, this, std::placeholders::_1)), 2
+    ),
     _display(display),
     fmt_buff{}
   {
     fmt_buff.resize(64);
     gui.addChild(&label);
+    gui.addChild(&dvalue);
     display->setTextSize(1);
     //display->clearDisplay();
   }
@@ -43,21 +39,63 @@ public:
     snprintf(fmt_buff.data(), fmt_buff.size(), "%d", i++);
     return fmt_buff.data();
   }
+
+  double dval_refresh() {
+    return 12.2345;
+  }
+
+  void ival_set(uint16_t x) {
+    Serial.printf("ival_set(%d)\n", x);
+  }
+
   void display() {
     _display->clearDisplay();
     gui.display();
     _display->display();
     ESP_LOGD(LOG_TAG, "display");
   }
-  emenu::Controller controller;
+
+  void handleKey(emenu::Key key) {
+    gui.handleKey(key);
+  }
   emenu::AdaGFXRenderer ada_gfx_r;
   emenu::GUI gui;
   emenu::Label label;
+  emenu::DValue dvalue;
+  emenu::IValueInput<uint16_t> ivalueinput;
   Adafruit_SSD1306* _display;
   std::vector<char> fmt_buff;
 };
 
+Adafruit_SSD1306 display(128, 32, &Wire);
 DisplayGUI displayGUI(&display);
+
+static IRAM_ATTR void encPushISR() {
+  Serial.printf("enc push\n");
+  static bool leds = false;
+  digitalWrite(LED_BUILTIN, (int)leds);
+  leds = !leds;
+  displayGUI.handleKey(emenu::Key::ENTER);
+}
+
+static IRAM_ATTR void enc_cb(ESP32Encoder* enc) {
+  Serial.printf("enc cb: count: %d\n", enc->getCount());
+  static bool leds = false;
+  digitalWrite(LED_BUILTIN, (int)leds);
+  leds = !leds;
+  if (enc->getCount() > 0)
+    displayGUI.handleKey(emenu::Key::UP);
+  else
+    displayGUI.handleKey(emenu::Key::DOWN);
+}
+
+extern bool loopTaskWDTEnabled;
+extern TaskHandle_t loopTaskHandle;
+
+ESP32Encoder encoder(true, enc_cb);
+
+static const char* LOG_TAG = "main";
+
 
 void setup(){
   loopTaskWDTEnabled = true;
@@ -84,6 +122,8 @@ void setup(){
   esp_log_level_set("ESP32Encoder", ESP_LOG_DEBUG);
   esp_task_wdt_add(loopTaskHandle);
   display.clearDisplay();
+  pinMode(ENC_PUSH_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ENC_PUSH_PIN), encPushISR, LOW);
 }
 
 void loop(){
