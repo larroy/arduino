@@ -4,3 +4,6 @@
 [submodule "esp32 encoder display/lib/ESP32Encoder"]
 	path = esp32 encoder display/lib/ESP32Encoder
 	url = git@github.com:larroy/ESP32Encoder.git
+[submodule "esp32 encoder display/lib/emenu"]
+	path = esp32 encoder display/lib/emenu
+	url = git@github.com:larroy/emenu.git
