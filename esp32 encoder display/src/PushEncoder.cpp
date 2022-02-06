@@ -12,11 +12,13 @@ static void blink_led() {
 }
 
 static IRAM_ATTR void encPushISR() {
+  ESP_LOGD(TAG, "encPushISR");
   blink_led();
   push_encoder_ptr->pushEvt();
 }
 
 static IRAM_ATTR void enc_cb(void* data) {
+  ESP_LOGD(TAG, "enc_cb");
   blink_led();
   PushEncoder* push_encoder = static_cast<PushEncoder*>(data);
   if (push_encoder->esp32encoder.getCount() > 0)
@@ -26,12 +28,20 @@ static IRAM_ATTR void enc_cb(void* data) {
 }
 
 PushEncoder::PushEncoder() :
-  encoder_q(xQueueCreate(encoder_q_size, sizeof(uint8_t))),
+  encoder_q(),
   esp32encoder{true, enc_cb, this},
   pina{},
   pinb{},
   pinpush{}
 {
+  ESP_LOGD(LOG_TAG, "create encoder q");
+  auto res = xQueueCreate(encoder_q_size, sizeof(uint8_t));
+  ESP_LOGD(LOG_TAG, "created encoder q");
+  if (! res) {
+    ESP_LOGD(LOG_TAG, "unsuccesffulyy");
+    abort();
+  }
+  encoder_q = res;
 }
 
 void PushEncoder::attach(int pina, int pinb, int pinpush) {
@@ -47,7 +57,7 @@ void PushEncoder::attach(int pina, int pinb, int pinpush) {
   esp32encoder.clearCount();
   esp32encoder.setFilter(1023);
   pinMode(pinpush, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(pinpush), encPushISR, LOW);
+  attachInterrupt(digitalPinToInterrupt(pinpush), encPushISR, FALLING);
   push_encoder_ptr = this;
 }
 

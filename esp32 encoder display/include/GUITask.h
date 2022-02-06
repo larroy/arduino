@@ -8,7 +8,7 @@
 class GUITask : public Task {
 public:
   GUITask();
-  virtual void run(void* data=nullptr) override;
+  virtual void run(void* data) override;
   xQueueHandle _queue;
   Adafruit_SSD1306 display;
   GUI gui;

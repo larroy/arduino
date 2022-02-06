@@ -4,11 +4,13 @@ static const char* LOG_TAG = "GUI";
 
 
 GUITask::GUITask():
+  Task("GUI", 16000, 5),
   display(128, 32, &Wire),
   gui(&display),
   push_encoder()
 {
   setCore(1);
+  setPriority(0);
 }
 
 void GUITask::run(void* data) {
@@ -37,5 +39,6 @@ void GUITask::run(void* data) {
       }
     }
     gui.redraw();
+    delay(50);
   }
 }

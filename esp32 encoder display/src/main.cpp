@@ -17,7 +17,7 @@ void setup(){
   esp_log_level_set("*", ESP_LOG_DEBUG);
   esp_log_level_set("main", ESP_LOG_DEBUG);
   esp_task_wdt_add(loopTaskHandle);
-  gui_task.run();
+  gui_task.start();
 }
 
 void loop(){
@@ -26,6 +26,8 @@ void loop(){
   //display.clearDisplay();
   //display.setCursor(0,0);
   //display.printf("E: %lld\n", encoder.getCount());
-  vTaskDelay(200 / portTICK_PERIOD_MS);
-  ESP_LOGD(LOG_TAG, "loop");
+  //vTaskDelay(200 / portTICK_PERIOD_MS);
+  //ESP_LOGD(LOG_TAG, "loop");
+  //Serial.println("loop\n");
+  delay(100);
 }
