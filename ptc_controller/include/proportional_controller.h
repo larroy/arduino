@@ -179,5 +179,5 @@ public:
   uint32_t _last_run_ms;
   uint32_t _on_cycles;
   uint32_t _next_cycle_expected;
-  static inline uint32_t _BURST_START_MAX_MS = std::numeric_limits<uint32_t>::max();
+  const uint32_t _BURST_START_MAX_MS = std::numeric_limits<uint32_t>::max();
 };

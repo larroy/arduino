@@ -1,8 +1,14 @@
 #include <Arduino.h>
 #include "thermistor.h"
 #include "esp_wifi.h"
+#include "GUITask.h"
+#include "ControlTask.h"
 
-static thermistor::Thermistor th0(35);
+static const int SSR_PIN = 25;
+static const int TH0_PIN = 35;
+
+ControlTask control_task(SSR_PIN, TH0_PIN);
+GUITask gui_task();
 
 void setup() {
   Serial.begin(115200);
@@ -10,9 +16,5 @@ void setup() {
 }
 
 void loop() {
-  const double temp = th0.celsius();
-  //uint16_t val = analogRead(35);
-  //Serial.println(val);
-  Serial.printf("temp: %f\n", temp);
   delay(250);
 }  
