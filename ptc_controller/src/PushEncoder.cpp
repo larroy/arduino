@@ -26,6 +26,7 @@ static IRAM_ATTR void enc_cb(void* data) {
 }
 
 PushEncoder::PushEncoder() :
+  encoder_q_size(5),
   encoder_q(xQueueCreate(encoder_q_size, sizeof(uint8_t))),
   esp32encoder{true, enc_cb, this},
   pina{},

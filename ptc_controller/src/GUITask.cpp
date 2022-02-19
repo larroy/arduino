@@ -1,47 +1,50 @@
 #include "GUITask.h"
 #include "common.h"
-                      
+
 static const char* LOG_TAG = "GUI";
-                 
+
 static const char spinner[] = {'-', '\\', '|', '/'};
 
 GUITask::GUITask():
   _display(128, 32, &Wire),
   _push_encoder(),
   _spinner_i(),
-  _msg_q(xQueueCreate(_msg_q_sz, sizeof(GUIMsg)))
-{           
-  setCore(1);                                  
+  _msg_q_sz(2),
+  _msg_q(xQueueCreate(_msg_q_sz, sizeof(GUIMsg))),
+  _refresh_ms(50),
+  _state()
+{
+  setCore(1);
   _display.cp437(true);
   _display.setTextSize(2);
   _display.setTextColor(WHITE);
-}                     
-                           
+}
+
 void GUITask::run(void* data) {
   _push_encoder.attach(4, 5, 18);
   if (! _display.begin(SSD1306_SWITCHCAPVCC, 0x3c))
-  {                                            
-    while (true) {                             
+  {
+    while (true) {
       ESP_LOGE(LOG_TAG, "display init failed");
       delay(100);
-    } 
-  } 
-  while (true) {                               
-    EncoderEvt evt{};                          
+    }
+  }
+  while (true) {
+    EncoderEvt evt{};
     auto res = xQueueReceive(_push_encoder.encoder_q, &evt, _refresh_ms / portTICK_PERIOD_MS);
-    if (res) { 
+    if (res) {
       switch (evt) {
-        case EncoderEvt::CCW:                  
+        case EncoderEvt::CCW:
           break;
         case EncoderEvt::PUSH:
           break;
         case EncoderEvt::CW:
           break;
-      }   
-    }     
-    redraw();                              
-  } 
-}   
+      }
+    }
+    redraw();
+  }
+}
 
 
 void GUITask::redraw() {

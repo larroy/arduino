@@ -19,7 +19,7 @@ public:
 
   /**
    * @brief Construct a new Proportional Controller object
-   * 
+   *
    * @param cycle_dur_ms cycle duration in milliseconds
    * @param num_cycles desired number of cycles for control
    * @param enable_cb  callback to enable actuator
@@ -54,14 +54,14 @@ public:
 
   /**
    * @brief Set the duty cycle object
-   * 
+   *
    * @param duty duty cycle [0, 1]
    */
   void set_duty_cycle(double duty)
   {
     assert(duty <= 1 && duty >= 0);
     _duty_cycle = duty;
-    double new_on_cycles = std::round(duty * _num_cycles);
+    uint32_t new_on_cycles = duty * _num_cycles;
     if (new_on_cycles == _on_cycles)
       return;
     _on_cycles = new_on_cycles;
@@ -120,7 +120,7 @@ public:
       if (cur_cycle == 0)
         show_cycle_state();
       */
-      
+
       assert(cur_cycle < _desired_cycle_state.size());
       const uint8_t desired_cycle_cur = _desired_cycle_state[cur_cycle];
       if (desired_cycle_cur)
@@ -148,7 +148,7 @@ public:
   uint32_t burst_start_ms() {
     return _burst_start_ms;
   }
-  
+
   uint32_t burst_end_ms() {
     return burst_start_ms() + full_burst_duration_ms();
   }

@@ -4,12 +4,18 @@
 
 
 ControlTask::ControlTask(int ssr_pin, int thermistor_pin):
+    _control_msg_q_sz(5),
+    _state_msg_q_sz(5),
     _control_msg_q(xQueueCreate(_control_msg_q_sz, sizeof(ControlMsg))),
     _state_msg_q(xQueueCreate(_state_msg_q_sz, sizeof(StateMsg))),
+    _pid_Kp(1/4.0),
     _ssr_pin(ssr_pin),
     _thermistor_pin(thermistor_pin),
     _thermistor(_thermistor_pin),
     _pid(_control_state.temp_setpoint_c, _pid_Kp, 0, 0, 0, 1),
+    PID_PERIOD_MS(2000),
+    PROP_CONTROL_CYCLE_DUR_MS(500.0),
+    PROP_CONTROL_NUM_CYCLES(26),
     _proportional_controller(
         PROP_CONTROL_CYCLE_DUR_MS,
         PROP_CONTROL_NUM_CYCLES,
@@ -18,14 +24,16 @@ ControlTask::ControlTask(int ssr_pin, int thermistor_pin):
         0.0,
         std::bind(&ControlTask::pid_tick, this)),
     _control_state(),
-    _pid_last_update_ms(millis())
+    _pid_last_update_ms(millis()),
+    _ssr_control(),
+    _ssr_enabled()
 {
 
 }
 
 void ControlTask::run(void *data) {
     while (true) {
-        while (xQueueReceive(_control_msg_q, &_control_state, 0)) { 
+        while (xQueueReceive(_control_msg_q, &_control_state, 0)) {
         }
         _pid.change_setpoint(_control_state.temp_setpoint_c);
         pid_tick();

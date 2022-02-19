@@ -18,10 +18,10 @@ public:
   void cWiseEvt();
   void counterCWiseEvt();
   void pushEvt();
+  const size_t encoder_q_size;
   xQueueHandle encoder_q;
   ESP32Encoder esp32encoder;
   int pina;
   int pinb;
   int pinpush;
-  const size_t encoder_q_size = 10;
 };

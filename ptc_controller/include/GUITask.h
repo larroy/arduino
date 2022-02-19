@@ -24,8 +24,8 @@ public:
   /**
    * @brief Measurement queue
    */
+  const size_t _msg_q_sz;
   xQueueHandle _msg_q;
-  const size_t _msg_q_sz = 2;
-  const uint32_t _refresh_ms = 50;
+  const uint32_t _refresh_ms;
   GUIMsg _state;
 };
