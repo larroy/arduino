@@ -1,4 +1,6 @@
 #include "PushEncoder.h"
+#include <iostream>
+#include "Arduino.h"
 
 static const char* TAG = "PushEncoder";
 
@@ -12,6 +14,7 @@ static void blink_led() {
 }
 
 static IRAM_ATTR void encPushISR() {
+  ESP_LOGI(TAG, "encPUshISr");
   blink_led();
   push_encoder_ptr->pushEvt();
 }
@@ -19,10 +22,15 @@ static IRAM_ATTR void encPushISR() {
 static IRAM_ATTR void enc_cb(void* data) {
   blink_led();
   PushEncoder* push_encoder = static_cast<PushEncoder*>(data);
-  if (push_encoder->esp32encoder.getCount() > 0)
-    push_encoder->cWiseEvt();
-  else
-    push_encoder->counterCWiseEvt();
+  Serial.printf("enc_cb: %lld\n", push_encoder->esp32encoder.getCount());
+  if (push_encoder->esp32encoder.getCount() > 0) {
+    for (int64_t i=0; i < push_encoder->esp32encoder.getCount(); ++i)
+      push_encoder->cWiseEvt();
+  } else {
+    for (int64_t i=0; i >= push_encoder->esp32encoder.getCount(); --i)
+      push_encoder->counterCWiseEvt();
+  }
+  push_encoder->esp32encoder.clearCount();
 }
 
 PushEncoder::PushEncoder() :
@@ -33,6 +41,7 @@ PushEncoder::PushEncoder() :
   pinb{},
   pinpush{}
 {
+  pinMode(LED_BUILTIN, OUTPUT);
 }
 
 void PushEncoder::attach(int pina, int pinb, int pinpush) {
@@ -47,9 +56,10 @@ void PushEncoder::attach(int pina, int pinb, int pinpush) {
   esp32encoder.attachSingleEdge(pina, pinb);
   esp32encoder.clearCount();
   esp32encoder.setFilter(1023);
-  pinMode(pinpush, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(pinpush), encPushISR, LOW);
   push_encoder_ptr = this;
+  ESP_LOGI(TAG, "Pinpush %d", pinpush);
+  pinMode(pinpush, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(pinpush), encPushISR, FALLING);
 }
 
 void PushEncoder::counterCWiseEvt() {

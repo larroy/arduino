@@ -6,6 +6,7 @@
 
 struct GUIMsg {
     double temp_c = -273.15;
+    double th_temp_c = -273.15;
     bool ssr_enabled = 0;
     double ssr_control = 0;
 };
@@ -21,6 +22,7 @@ public:
   Adafruit_SSD1306 _display;
   PushEncoder _push_encoder;
   uint8_t _spinner_i;
+  double _temp_setpoint_c;
   /**
    * @brief Measurement queue
    */
