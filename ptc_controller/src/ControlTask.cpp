@@ -1,19 +1,20 @@
 #include "ControlTask.h"
 #include "Arduino.h"
 #include <iostream>
+#include "Model.h"
+#include "FreeRTOS.h"
+
+static const char* LOG_TAG = "CONTROL";
 
 
-
-ControlTask::ControlTask(int ssr_pin, int thermistor_pin):
-    _control_msg_q_sz(5),
-    _state_msg_q_sz(5),
-    _control_msg_q(xQueueCreate(_control_msg_q_sz, sizeof(ControlMsg))),
-    _state_msg_q(xQueueCreate(_state_msg_q_sz, sizeof(StateMsg))),
+ControlTask::ControlTask(int ssr_pin, int thermistor_pin, Model* model):
+    _model(model),
     _pid_Kp(1/4.0),
     _ssr_pin(ssr_pin),
     _thermistor_pin(thermistor_pin),
     _thermistor(_thermistor_pin),
-    _pid(_control_state.temp_setpoint_c, _pid_Kp, 0, 0, 0, 1),
+    _setpoint_temp_c(INITIAL_TEMP),
+    _pid(_setpoint_temp_c, _pid_Kp, 0, 0, 0, 1),
     PID_PERIOD_MS(2000),
     PROP_CONTROL_CYCLE_DUR_MS(500.0),
     PROP_CONTROL_NUM_CYCLES(26),
@@ -24,46 +25,50 @@ ControlTask::ControlTask(int ssr_pin, int thermistor_pin):
         std::bind(&ControlTask::ssr_disable, this),
         0.0,
         std::bind(&ControlTask::pid_tick, this)),
-    _control_state(),
     _pid_last_update_ms(millis()),
     _ssr_control(),
     _ssr_enabled()
 {
-
+    setCore(1);
+    assert(model);
 }
 
 void ControlTask::run(void *data) {
+    int next_cycle_delta_ms = 0;
     while (true) {
-        while (xQueueReceive(_control_msg_q, &_control_state, 0)) {
+        ControlMsg msg{};
+        while (xQueueReceive(_model->control_msg_q, &msg, next_cycle_delta_ms / portTICK_PERIOD_MS)) {
+            _setpoint_temp_c = msg.setpoint_temp_c;
+            _pid.change_setpoint(_setpoint_temp_c);
+            ESP_LOGD(LOG_TAG, "Setpoint changed %f", _setpoint_temp_c);
         }
-        _pid.change_setpoint(_control_state.temp_setpoint_c);
         pid_tick();
-        double next_cycle_ms = _proportional_controller.heartbeat_next_ms(millis());
-        double next_cycle_delta_ms = max(next_cycle_ms - millis(), 0.0);
-        //delay(min(PID_PERIOD_MS, next_cycle_delta_ms));
-        StateMsg state_msg;
-        state_msg.ssr_control = _ssr_control;
-        state_msg.ssr_enabled = _ssr_enabled;
-        xQueueSend(_state_msg_q, &state_msg, 0);
+        unsigned long next_cycle_ms = _proportional_controller.heartbeat_next_ms(millis());
+        next_cycle_delta_ms = std::max(next_cycle_ms - millis(), 0UL);
         double th_temp_c = _thermistor.celsius();
-        std::cout << th_temp_c << std::endl;
-        delay(next_cycle_delta_ms);
+        ESP_LOGD(LOG_TAG, "next_cycle_delta_ms: %d", next_cycle_delta_ms);
+
+        //delay(min(PID_PERIOD_MS, next_cycle_delta_ms));
+        //delay(static_cast<int>(next_cycle_delta_ms));
     }
 }
 
 void ControlTask::pid_tick() {
     double delta_ms = millis() - _pid_last_update_ms;
-    _ssr_control = _pid.update_ms(_control_state.temp_meas_c, delta_ms);
+    _ssr_control = _pid.update_ms(_model->probe_temp_c, delta_ms);
     _pid_last_update_ms = millis();
     _proportional_controller.set_duty_cycle(_ssr_control);
+    _model->ssr_control = _ssr_control;
 }
 
 void ControlTask::ssr_enable() {
     _ssr_enabled = true;
+    _model->ssr_enabled = _ssr_enabled;
     digitalWrite(_ssr_pin, HIGH);
 }
 
 void ControlTask::ssr_disable() {
     _ssr_enabled = false;
+    _model->ssr_enabled = _ssr_enabled;
     digitalWrite(_ssr_pin, LOW);
 }

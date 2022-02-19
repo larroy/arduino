@@ -133,7 +133,7 @@ public:
       if (next_cycle_change < _num_cycles) {
         _next_cycle_expected = next_cycle_change;
         const double next_change_ms = range_map(static_cast<double>(next_cycle_change), 0.0, static_cast<double>(_num_cycles-1), static_cast<double>(burst_start_ms()), static_cast<double>(burst_end_ms()-_cycle_dur_ms));
-        return next_change_ms;
+        return static_cast<uint32_t>(next_change_ms);
       } else {
         _next_cycle_expected = 0;
         return burst_end_ms();

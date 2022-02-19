@@ -1,47 +1,36 @@
 #pragma once
 
-#include "FreeRTOS.h"
 #include "Task.h"
 #include "pid.h"
 #include "proportional_controller.h"
 #include "thermistor.h"
 
 
-struct ControlMsg {
-    double temp_setpoint_c = -273.15;
-    double temp_meas_c = 1e3;
-};
+struct Model;
 
-struct StateMsg {
-    double ssr_control = 0;
-    bool ssr_enabled = false;
-};
+
 
 class ControlTask : public Task {
 public:
-  ControlTask(int ssr_pin, int thermistor_pin);
+  ControlTask(int ssr_pin, int thermistor_pin, Model* model);
   virtual void run(void* data=nullptr) override;
   void pid_tick();
-
-  size_t _control_msg_q_sz;
-  size_t _state_msg_q_sz;
-  xQueueHandle _control_msg_q;
-  xQueueHandle _state_msg_q;
 
   void ssr_enable();
   void ssr_disable();
 
 private:
+  Model* _model;
   const double _pid_Kp;
   int _ssr_pin;
   int _thermistor_pin;
   thermistor::Thermistor _thermistor;
+  double _setpoint_temp_c;
   PID _pid;
   const double PID_PERIOD_MS;
   const double PROP_CONTROL_CYCLE_DUR_MS;
   const double PROP_CONTROL_NUM_CYCLES;
   ProportionalController _proportional_controller;
-  ControlMsg _control_state;
   double _pid_last_update_ms;
   double _ssr_control;
   bool _ssr_enabled;

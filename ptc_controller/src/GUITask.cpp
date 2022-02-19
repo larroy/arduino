@@ -1,19 +1,18 @@
 #include "GUITask.h"
 #include "common.h"
+#include "Model.h"
 
 static const char* LOG_TAG = "GUI";
 
 static const char spinner[] = {'-', '\\', '|', '/'};
 
-GUITask::GUITask():
+
+GUITask::GUITask(Model* model):
+  _model(model),
   _display(128, 32, &Wire),
   _push_encoder(),
   _spinner_i(),
-  _temp_setpoint_c(15),
-  _msg_q_sz(2),
-  _msg_q(xQueueCreate(_msg_q_sz, sizeof(GUIMsg))),
-  _refresh_ms(50),
-  _state()
+  _refresh_ms(50)
 {
   setCore(1);
   _display.cp437(true);
@@ -35,15 +34,21 @@ void GUITask::run(void* data) {
     auto res = xQueueReceive(_push_encoder.encoder_q, &evt, _refresh_ms / portTICK_PERIOD_MS);
     if (res) {
       switch (evt) {
-        case EncoderEvt::CCW:
-          _temp_setpoint_c -= 0.10;
+        case EncoderEvt::CCW: {
+          auto temp_setpoint_c = _model->setpoint_temp_c;
+          temp_setpoint_c -= 0.10;
+          _model->change_setpoint(temp_setpoint_c);
           break;
+        }
         case EncoderEvt::PUSH:
           ESP_LOGI(LOG_TAG, "enc push");
           break;
-        case EncoderEvt::CW:
-          _temp_setpoint_c += 0.10;
+        case EncoderEvt::CW: {
+          auto temp_setpoint_c = _model->setpoint_temp_c;
+          temp_setpoint_c += 0.10;
+          _model->change_setpoint(temp_setpoint_c);
           break;
+        }
       }
     }
     redraw();
@@ -53,22 +58,21 @@ void GUITask::run(void* data) {
 
 void GUITask::redraw() {
     // consume all msgs
-    while (xQueueReceive(_msg_q, &_state, 0)) {}
     _display.clearDisplay();
     _display.setCursor(0, 0);
-    _display.printf("T. Probe: %.02f", _state.temp_c);
+    _display.printf("T. Probe: %.02f", _model->probe_temp_c);
     _display.print("\xF8""C ");
     _display.print(spinner[_spinner_i]);
     _spinner_i = (_spinner_i + 1) % ARRAY_SIZE(spinner);
-    if (_state.ssr_enabled)
+    if (_model->ssr_enabled)
         _display.print("\xDB");
     else
         _display.print("\xF9");
     _display.setCursor(0, 8);
-    _display.printf("Thermstr: %.02f\xF8""C", _state.th_temp_c);
+    _display.printf("Thermstr: %.02f\xF8""C", _model->th_temp_c);
     _display.setCursor(0, 16);
-    _display.printf("Setpoint: %.02f\xF8""C", _temp_setpoint_c);
-    const int16_t powerline_len = static_cast<int16_t>(_state.ssr_control * 128);
+    _display.printf("Setpoint: %.02f\xF8""C", _model->setpoint_temp_c);
+    const int16_t powerline_len = static_cast<int16_t>(_model->ssr_control * 128);
     _display.drawLine(0, 31, powerline_len, 31, 1);
     _display.display();
 }
