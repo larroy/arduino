@@ -1,5 +1,6 @@
 #include "ControlTask.h"
 #include "Arduino.h"
+#include <iostream>
 
 
 
@@ -44,6 +45,8 @@ void ControlTask::run(void *data) {
         state_msg.ssr_control = _ssr_control;
         state_msg.ssr_enabled = _ssr_enabled;
         xQueueSend(_state_msg_q, &state_msg, 0);
+        double th_temp_c = _thermistor.celsius();
+        std::cout << th_temp_c << std::endl;
         delay(next_cycle_delta_ms);
     }
 }

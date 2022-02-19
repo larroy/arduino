@@ -60,6 +60,8 @@ void GUITask::redraw() {
         _display.print("\xDB");
     else
         _display.print("\xF9");
+    _display.setCursor(0, 15);
+    _display.printf("%.02f", _state.temp_c);
     const int16_t powerline_len = static_cast<int16_t>(_state.ssr_control * 128);
     _display.drawLine(0, 31, powerline_len, 31, 1);
     _display.display();
