@@ -5,7 +5,7 @@
 
 #define ABS_ZERO_TEMP -273.15
 #define INITIAL_TEMP ABS_ZERO_TEMP
-#define INITIAL_SETPOINT_TEMP 10
+#define INITIAL_SETPOINT_TEMP 12
 #define INITIAL_TEMP_PROBE 10 
 
 struct ControlMsg {

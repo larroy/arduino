@@ -32,10 +32,11 @@ ControlTask::ControlTask(int ssr_pin, Model* model):
 }
 
 void ControlTask::run(void *data) {
-    int next_cycle_delta_ms = 0;
+    int64_t next_cycle_delta_ms = 0;
     while (true) {
         ControlMsg msg{};
-        int recv_wait = std::min(next_cycle_delta_ms, CONTROL_PERIOD_MS);
+        assert(next_cycle_delta_ms < std::numeric_limits<int>::max());
+        int recv_wait = std::min(static_cast<int>(next_cycle_delta_ms), CONTROL_PERIOD_MS);
         while (xQueueReceive(_model->control_msg_q, &msg, recv_wait / portTICK_PERIOD_MS) == pdTRUE) {
             _setpoint_temp_c = msg.setpoint_temp_c;
             _pid.change_setpoint(_setpoint_temp_c);
@@ -43,8 +44,10 @@ void ControlTask::run(void *data) {
             pid_tick();
         }
         pid_tick();
-        unsigned long next_cycle_ms = _proportional_controller.heartbeat_next_ms(millis());
-        next_cycle_delta_ms = std::max(next_cycle_ms - millis(), 0UL);
+        unsigned long heartbeat_t0 = millis();
+        unsigned long next_cycle_ms = _proportional_controller.heartbeat_next_ms(heartbeat_t0);
+        next_cycle_delta_ms = next_cycle_ms;
+        next_cycle_delta_ms = std::max(next_cycle_delta_ms - static_cast<int64_t>(heartbeat_t0), 0LL);
         ESP_LOGD(LOG_TAG, "next_cycle_delta_ms: %d control: %f pid_set: %f", next_cycle_delta_ms, _model->ssr_control, _pid.setpoint);
         //delay(min(PID_PERIOD_MS, next_cycle_delta_ms));
         //delay(static_cast<int>(next_cycle_delta_ms));
