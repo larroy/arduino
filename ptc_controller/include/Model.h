@@ -5,6 +5,8 @@
 
 #define ABS_ZERO_TEMP -273.15
 #define INITIAL_TEMP ABS_ZERO_TEMP
+#define INITIAL_SETPOINT_TEMP 10
+#define INITIAL_TEMP_PROBE 10 
 
 struct ControlMsg {
     double setpoint_temp_c = -273.15;
@@ -15,10 +17,10 @@ struct Model {
     Model() :
         control_msg_q_sz(5),
         control_msg_q(xQueueCreate(control_msg_q_sz, sizeof(ControlMsg))),
-        setpoint_temp_c(INITIAL_TEMP),
+        setpoint_temp_c(INITIAL_SETPOINT_TEMP),
         ssr_enabled(),
         ssr_control(),
-        probe_temp_c(),
+        probe_temp_c(INITIAL_TEMP_PROBE),
         th_temp_c()
     {}
     void change_setpoint(float x) {

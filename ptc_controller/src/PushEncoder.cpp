@@ -22,7 +22,6 @@ static IRAM_ATTR void encPushISR() {
 static IRAM_ATTR void enc_cb(void* data) {
   blink_led();
   PushEncoder* push_encoder = static_cast<PushEncoder*>(data);
-  Serial.printf("enc_cb: %lld\n", push_encoder->esp32encoder.getCount());
   if (push_encoder->esp32encoder.getCount() > 0) {
     for (int64_t i=0; i < push_encoder->esp32encoder.getCount(); ++i)
       push_encoder->cWiseEvt();
@@ -34,7 +33,7 @@ static IRAM_ATTR void enc_cb(void* data) {
 }
 
 PushEncoder::PushEncoder() :
-  encoder_q_size(5),
+  encoder_q_size(16),
   encoder_q(xQueueCreate(encoder_q_size, sizeof(uint8_t))),
   esp32encoder{true, enc_cb, this},
   pina{},
@@ -63,13 +62,11 @@ void PushEncoder::attach(int pina, int pinb, int pinpush) {
 }
 
 void PushEncoder::counterCWiseEvt() {
-  ESP_LOGD(TAG, "counterCWiseEvt");
   EncoderEvt evt = EncoderEvt::CCW;
   xQueueSendFromISR(encoder_q, &evt, nullptr);
 }
 
 void PushEncoder::cWiseEvt() {
-  ESP_LOGD(TAG, "cWiseEvt");
   EncoderEvt evt = EncoderEvt::CW;
   xQueueSendFromISR(encoder_q, &evt, nullptr);
 

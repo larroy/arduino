@@ -8,6 +8,7 @@
 #include <iostream>
 #include <algorithm>
 #include "common.h"
+#include "esp_log.h"
 
 
 /**
@@ -44,7 +45,10 @@ public:
     _burst_start_ms(0),
     _last_run_ms(),
     _on_cycles(),
-    _next_cycle_expected()
+    _next_cycle_expected(),
+    _next_cycle_change_ms(),
+    _BURST_START_MAX_MS(std::numeric_limits<uint32_t>::max()),
+    _LOG_TAG("PROPC")
   {
     assert(num_cycles > 0);
     set_duty_cycle(duty_cycle);
@@ -94,6 +98,7 @@ public:
 
   uint32_t heartbeat_next_ms(uint32_t cur_ms) {
     if (cur_ms < burst_start_ms() || cur_ms > burst_end_ms()) {
+      ESP_LOGW(_LOG_TAG, "reset burst");
       _burst_start_ms = cur_ms;
       begin_burst_call();
     }
@@ -101,41 +106,49 @@ public:
     if (_on_cycles == 0) {
       disable_call();
       _next_cycle_expected = 0;
-      return burst_end_ms();
+      _next_cycle_change_ms = burst_end_ms();
+      return _next_cycle_change_ms;
     } else if (_on_cycles == _num_cycles) {
       enable_call();
       _next_cycle_expected = 0;
-      return burst_end_ms();
+      _next_cycle_change_ms = burst_end_ms();
+      return _next_cycle_change_ms;
     } else {
-      std::cout << "cur_ms: " << cur_ms << " start: " << burst_start_ms() << " end: " << burst_end_ms() << " cur_ms_clamp: ";
+      //std::cout << "cur_ms: " << cur_ms << " start: " << burst_start_ms() << " end: " << burst_end_ms() << " cur_ms_clamp: ";
       cur_ms = static_cast<uint32_t>(std::clamp(cur_ms, burst_start_ms(), burst_end_ms() - _cycle_dur_ms));
-      std::cout << cur_ms;
+      //std::cout << cur_ms;
       size_t cur_cycle = static_cast<size_t>(range_map(cur_ms, burst_start_ms(), burst_end_ms() - _cycle_dur_ms, 0.0, static_cast<double>(_num_cycles-1)));
-      std::cout << " cur_cycle: " << cur_cycle << " of " << _desired_cycle_state.size() << std::endl;
-      if (cur_cycle != _next_cycle_expected) {
-        const double next_change_expected_ms = range_map(static_cast<double>(_next_cycle_expected), 0.0, static_cast<double>(_num_cycles-1), static_cast<double>(burst_start_ms()), static_cast<double>(burst_end_ms()-_cycle_dur_ms));
-        std::cout << "missed cycle, cur_cycle: " << cur_cycle << " expected: " << _next_cycle_expected << " expected ms: " << next_change_expected_ms << std::endl;
-      }
-      /*
-      if (cur_cycle == 0)
+      std::cout << "PROPC: cur_cycle: " << cur_cycle << " / " << cycle_max() << std::endl;
+      if (cur_cycle == 0) {
         show_cycle_state();
-      */
+      } else if (cur_cycle < _next_cycle_expected) {
+        // Too early, no action
+        return _next_cycle_change_ms;
+      } else if (cur_cycle == _next_cycle_expected) {
+        // on time, continue below
+      } else {
+        // missed cycles
+        const double next_change_expected_ms = range_map(static_cast<double>(_next_cycle_expected), 0.0, static_cast<double>(_num_cycles-1), static_cast<double>(burst_start_ms()), static_cast<double>(burst_end_ms()-_cycle_dur_ms));
+        ESP_LOGE(_LOG_TAG, "MISSED CYCLE: cur %u expected %u next change ms: %f", cur_cycle, _next_cycle_expected, next_change_expected_ms);
+      }
 
-      assert(cur_cycle < _desired_cycle_state.size());
+      assert(cur_cycle <= cycle_max());
       const uint8_t desired_cycle_cur = _desired_cycle_state[cur_cycle];
       if (desired_cycle_cur)
         enable_call();
       else
         disable_call();
+
+      // calculate time of next change
       size_t next_cycle_change = cur_cycle;
       while (next_cycle_change < _desired_cycle_state.size() && desired_cycle_cur == _desired_cycle_state[next_cycle_change])
         ++next_cycle_change;
       if (next_cycle_change < _num_cycles) {
         _next_cycle_expected = next_cycle_change;
-        const double next_change_ms = range_map(static_cast<double>(next_cycle_change), 0.0, static_cast<double>(_num_cycles-1), static_cast<double>(burst_start_ms()), static_cast<double>(burst_end_ms()-_cycle_dur_ms));
-        return static_cast<uint32_t>(next_change_ms);
+        _next_cycle_change_ms = range_map(static_cast<double>(next_cycle_change), 0.0, static_cast<double>(_num_cycles-1), static_cast<double>(burst_start_ms()), static_cast<double>(burst_end_ms()-_cycle_dur_ms));
+        return static_cast<uint32_t>(_next_cycle_change_ms);
       } else {
-        _next_cycle_expected = 0;
+        _next_cycle_expected = _desired_cycle_state.size() -1;
         return burst_end_ms();
       }
     }
@@ -168,6 +181,10 @@ public:
       _begin_burst_cb();
   }
 
+  void cycle_max() {
+    return _desired_cycle_state.size() - 1;
+  }
+
   uint32_t _cycle_dur_ms;
   uint32_t _num_cycles;
   callback_function_t _enable_cb;
@@ -179,5 +196,7 @@ public:
   uint32_t _last_run_ms;
   uint32_t _on_cycles;
   uint32_t _next_cycle_expected;
+  uint32_t _next_cycle_change_ms;
   const uint32_t _BURST_START_MAX_MS = std::numeric_limits<uint32_t>::max();
+  const char* _LOG_TAG;
 };

@@ -17,4 +17,6 @@ public:
   PushEncoder _push_encoder;
   uint8_t _spinner_i;
   const uint32_t _refresh_ms;
+  float _setpoint_temp_c;
+  bool _setpoint_updated;
 };
