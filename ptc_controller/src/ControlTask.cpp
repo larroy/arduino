@@ -12,7 +12,7 @@ ControlTask::ControlTask(int ssr_pin, Model* model):
     _model(model),
     _pid_Kp(1/4.0),
     _ssr_pin(ssr_pin),
-    _setpoint_temp_c(INITIAL_TEMP),
+    _setpoint_temp_c(_model->setpoint_temp_c),
     _pid(_setpoint_temp_c, _pid_Kp, 0, 0, 0, 1),
     PID_PERIOD_MS(2000),
     PROP_CONTROL_CYCLE_DUR_MS(500.0),
