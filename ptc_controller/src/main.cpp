@@ -6,9 +6,9 @@
 #include "Model.h"
 #include "MeasTask.h"
 
-static const int SSR_PIN = 25;
+static const int SSR_PIN = 27;
 static const int TH0_PIN = 35;
-static const int OW_PIN = 27;
+static const int OW_PIN = 13;
 
 Model model;
 MeasTask meas_task(&model, OW_PIN, TH0_PIN);

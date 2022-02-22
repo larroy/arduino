@@ -29,7 +29,9 @@ ControlTask::ControlTask(int ssr_pin, Model* model):
 {
     setCore(1);
     assert(model);
+    pinMode(_ssr_pin, OUTPUT);
 }
+
 
 void ControlTask::run(void *data) {
     int64_t next_cycle_delta_ms = 0;
