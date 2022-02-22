@@ -78,6 +78,10 @@ void GUITask::redraw() {
     _display.printf("Set: %.02f\xF8""C ", _model->setpoint_temp_c);
     _display.printf("C: %.02f", _model->ssr_control);
     const int16_t powerline_len = static_cast<int16_t>(_model->ssr_control * 128);
-    _display.drawLine(0, 31, powerline_len, 31, 1);
+    if (_model->in_alarm) {
+      _display.setCursor(0, 24);
+      _display.printf("!!!!!!!!!!!!!!!!!!");
+    } else
+      _display.drawLine(0, 31, powerline_len, 31, 1);
     _display.display();
 }

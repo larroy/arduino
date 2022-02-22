@@ -4,12 +4,7 @@
 #include "utils.h"
 
 
-static const int adc_pin = 35;                        
-static const double Rth = 4700.0;                     
-static const double adc_vref = 3.3;                   
-static const double alpha = 0.8;                      
-                                               
-static const double REFERENCE_RESISTANCE = 10000;            
+static const double REFERENCE_RESISTANCE = 100000;            
 static const double NOMINAL_RESISTANCE = 111085;
 static const double NOMINAL_TEMPERATURE = 25;
 static const double B_VALUE = 3950;
@@ -48,7 +43,7 @@ public:
     double celsius_filtered() {
         _dt_s = (millis() - _last_call_ms) / 1e3;
         _alpha = _dt_s / (_tau_s + _dt_s);
-        _celsius_lpf = _alpha * celsius_raw() + (1-alpha) * _celsius_lpf;
+        _celsius_lpf = _alpha * celsius_raw() + (1-_alpha) * _celsius_lpf;
         if (_celsius_lpf < -200)
             _failure_detected = true;
         return _celsius_lpf;

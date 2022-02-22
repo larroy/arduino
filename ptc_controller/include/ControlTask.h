@@ -29,4 +29,5 @@ private:
   const double PROP_CONTROL_NUM_CYCLES;
   ProportionalController _proportional_controller;
   unsigned long _pid_last_update_ms;
+  bool _shutdown;
 };

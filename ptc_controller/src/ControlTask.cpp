@@ -25,7 +25,8 @@ ControlTask::ControlTask(int ssr_pin, Model* model):
         0.0,
         //std::bind(&ControlTask::pid_tick, this)),
         nullptr),
-    _pid_last_update_ms(millis())
+    _pid_last_update_ms(millis()),
+    _shutdown(false)
 {
     setCore(1);
     assert(model);
@@ -35,7 +36,7 @@ ControlTask::ControlTask(int ssr_pin, Model* model):
 
 void ControlTask::run(void *data) {
     int64_t next_cycle_delta_ms = 0;
-    while (true) {
+    while (!_shutdown) {
         ControlMsg msg{};
         assert(next_cycle_delta_ms < std::numeric_limits<int>::max());
         int recv_wait = std::min(static_cast<int>(next_cycle_delta_ms), CONTROL_PERIOD_MS);
@@ -44,6 +45,10 @@ void ControlTask::run(void *data) {
             _pid.change_setpoint(_setpoint_temp_c);
             ESP_LOGD(LOG_TAG, "Setpoint changed %f", _setpoint_temp_c);
             pid_tick();
+            if (msg.in_alarm) {
+                _shutdown = true;
+                goto SHUTDOWN;
+            }
         }
         pid_tick();
         unsigned long heartbeat_t0 = millis();
@@ -54,6 +59,9 @@ void ControlTask::run(void *data) {
         //delay(min(PID_PERIOD_MS, next_cycle_delta_ms));
         //delay(static_cast<int>(next_cycle_delta_ms));
     }
+SHUTDOWN:
+    std::cout << "ControlTask shutdown due to alarm" << std::endl;
+    ssr_disable();
 }
 
 void ControlTask::pid_tick() {

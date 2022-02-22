@@ -1,10 +1,14 @@
 #include <Arduino.h>
 #include "thermistor.h"
 #include "esp_wifi.h"
+#include "esp_task_wdt.h"
 #include "GUITask.h"
 #include "ControlTask.h"
 #include "Model.h"
 #include "MeasTask.h"
+
+extern bool loopTaskWDTEnabled;
+extern TaskHandle_t loopTaskHandle;
 
 static const int SSR_PIN = 27;
 static const int TH0_PIN = 35;
@@ -24,6 +28,8 @@ void setup() {
   esp_log_level_set("*", ESP_LOG_DEBUG);
   esp_log_level_set("main", ESP_LOG_DEBUG);
   esp_log_level_set("MEAS", ESP_LOG_INFO);
+  loopTaskWDTEnabled = true;
+  esp_task_wdt_add(loopTaskHandle);
 }
 
 void loop() {
