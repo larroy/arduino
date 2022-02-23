@@ -30,4 +30,5 @@ private:
   ProportionalController _proportional_controller;
   unsigned long _pid_last_update_ms;
   bool _shutdown;
+  bool _enabled;
 };

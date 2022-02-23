@@ -52,7 +52,8 @@ bool MeasTask::ther_error() {
 
 void MeasTask::send_control_alarm_msg() {
     ControlMsg msg;
-    msg.in_alarm = true;
+    msg.set_alarm_flag();
+    assert(!msg.enabled());
     msg.setpoint_temp_c = ABS_ZERO_TEMP;
     auto res = xQueueSendToFront(_model->control_msg_q, &msg, 500 / portTICK_PERIOD_MS);
     if (res != pdTRUE) {

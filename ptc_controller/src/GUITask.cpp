@@ -43,6 +43,13 @@ void GUITask::run(void* data) {
         }
         case EncoderEvt::PUSH:
           ESP_LOGI(LOG_TAG, "enc push");
+          if (! _model->control_enabled) {
+            _model->send_control_enable(_setpoint_temp_c);
+            ESP_LOGI(LOG_TAG, "control enable");
+          } else {
+            _model->send_control_disable();
+            ESP_LOGI(LOG_TAG, "control disable");
+          }
           break;
         case EncoderEvt::CW: {
           _setpoint_temp_c += 0.10;
@@ -52,7 +59,7 @@ void GUITask::run(void* data) {
       }
     }
     if (_setpoint_updated) {
-      _model->change_setpoint(_setpoint_temp_c);
+      _model->send_change_setpoint(_setpoint_temp_c);
       _setpoint_updated = false;
     }
     redraw();
@@ -81,6 +88,9 @@ void GUITask::redraw() {
     if (_model->in_alarm) {
       _display.setCursor(0, 24);
       _display.printf("!!!!!!!!!!!!!!!!!!");
+    } else if (!_model->control_enabled) {
+      _display.setCursor(0, 24);
+      _display.printf("******************");
     } else
       _display.drawLine(0, 31, powerline_len, 31, 1);
     _display.display();

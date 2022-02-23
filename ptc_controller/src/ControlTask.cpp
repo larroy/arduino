@@ -26,7 +26,8 @@ ControlTask::ControlTask(int ssr_pin, Model* model):
         //std::bind(&ControlTask::pid_tick, this)),
         nullptr),
     _pid_last_update_ms(millis()),
-    _shutdown(false)
+    _shutdown(false),
+    _enabled(false)
 {
     setCore(1);
     assert(model);
@@ -44,18 +45,26 @@ void ControlTask::run(void *data) {
             _setpoint_temp_c = msg.setpoint_temp_c;
             _pid.change_setpoint(_setpoint_temp_c);
             ESP_LOGD(LOG_TAG, "Setpoint changed %f", _setpoint_temp_c);
-            pid_tick();
-            if (msg.in_alarm) {
+            if (! msg.enabled()) {
+                ssr_disable();
+                _enabled = false;
+            } else {
+                pid_tick();
+                _enabled = true;
+            }
+            if (msg.in_alarm()) {
                 _shutdown = true;
                 goto SHUTDOWN;
             }
         }
-        pid_tick();
-        unsigned long heartbeat_t0 = millis();
-        unsigned long next_cycle_ms = _proportional_controller.heartbeat_next_ms(heartbeat_t0);
-        next_cycle_delta_ms = next_cycle_ms;
-        next_cycle_delta_ms = std::max(next_cycle_delta_ms - static_cast<int64_t>(heartbeat_t0), 0LL);
-        ESP_LOGD(LOG_TAG, "next_cycle_delta_ms: %d control: %f pid_set: %f", next_cycle_delta_ms, _model->ssr_control, _pid.setpoint);
+        if (_enabled) {
+            pid_tick();
+            unsigned long heartbeat_t0 = millis();
+            unsigned long next_cycle_ms = _proportional_controller.heartbeat_next_ms(heartbeat_t0);
+            next_cycle_delta_ms = next_cycle_ms;
+            next_cycle_delta_ms = std::max(next_cycle_delta_ms - static_cast<int64_t>(heartbeat_t0), 0LL);
+            ESP_LOGD(LOG_TAG, "next_cycle_delta_ms: %d control: %f pid_set: %f", next_cycle_delta_ms, _model->ssr_control, _pid.setpoint);
+        }
         //delay(min(PID_PERIOD_MS, next_cycle_delta_ms));
         //delay(static_cast<int>(next_cycle_delta_ms));
     }
