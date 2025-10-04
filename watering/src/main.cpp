@@ -2,6 +2,7 @@
 #include <Arduino_FreeRTOS.h>
 #include <MemoryUsage.h>
 #include <arduino-timer.h>
+#include <queue.h>
 
 static const unsigned long WATERING_PERIOD_MS = 86400000UL;
 //static const unsigned long WATERING_PERIOD_MS = 6000UL;
@@ -10,6 +11,7 @@ static const unsigned long WATERING_PERIOD_MS = 86400000UL;
 //static const unsigned long WATERING_PERIOD_MS = 24*3600*1000UL;
 static const TickType_t TIMER_POLL_PERIOD_MS = 1000U;
 static const int PUMP_PIN = 4;
+static const int BUTTON_PIN = 5;
 static const TickType_t PUMP_ON_TIME_MS = 30*60*1000UL;
 //static const TickType_t PUMP_ON_TIME_MS = 2*1000UL;
 
@@ -58,6 +60,10 @@ void TaskBlink(void *p) {
   }
 }
 
+void button_act() {
+  xQueueSendFromISR();
+}
+
 void setup() {
   // initialize digital pin LED_BUILTIN as an output.
   pinMode(LED_BUILTIN, OUTPUT);
@@ -68,6 +74,7 @@ void setup() {
   }
   xTaskCreate(TaskTimers, "Water", 512, NULL, 3, NULL);
   xTaskCreate(TaskBlink, "Blink", 128, NULL, 3, NULL);
+  attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), button_act, RISING)
 }
 
 // the loop function runs over and over again forever
